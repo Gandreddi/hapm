@@ -8,8 +8,9 @@ import json
 from collections.abc import Iterable
 from typing import Any
 
-from hapm_sentinel.model import CONFIDENCE_RANK, Edge, Node
 from sqlalchemy import Engine, text
+
+from hapm_sentinel.model import CONFIDENCE_RANK, Edge, Node
 
 CURRENT_NODES = "(SELECT n.* FROM sentinel_nodes n JOIN sentinel_heads h ON h.repo = n.repo AND h.sha = n.sha)"
 CURRENT_EDGES = "(SELECT e.* FROM sentinel_edges e JOIN sentinel_heads h ON h.repo = e.repo AND h.sha = e.sha)"

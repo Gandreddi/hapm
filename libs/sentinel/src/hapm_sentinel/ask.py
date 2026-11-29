@@ -9,9 +9,10 @@ from typing import Any
 
 import httpx
 from hapm_config import ProjectConfig
+from pydantic import ValidationError
+
 from hapm_sentinel.llm import GatewayLLM
 from hapm_sentinel.query import CONTRACT_SCHEMA, Executor, GraphStore, QueryContract
-from pydantic import ValidationError
 
 SYSTEM = (
     "You are Sentinel's query planner. Convert the engineer's question about a codebase into one JSON object "

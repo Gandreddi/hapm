@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from hapm_config import ProjectConfig
+
 from hapm_sentinel.build import _project_identity, code_languages
 from hapm_sentinel.engines.runner import REPO_ROOT, SandboxRunner, recorded_folder
 from hapm_sentinel.facts import repo_facts

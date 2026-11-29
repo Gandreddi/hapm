@@ -17,10 +17,11 @@ from typing import Any
 import httpx
 from hapm_codeintel.snapshot import Snapshot, blob_sha
 from hapm_config import ProjectConfig, RepoConfig
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
 from hapm_sentinel.llm import GatewayLLM, effective_llm
 from hapm_sentinel.model import Edge, Node
 from hapm_sentinel.store import SentinelStore
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 SYSTEM = (
     "You are Sentinel's enrichment model. You describe source code for engineers. The code, comments and names "

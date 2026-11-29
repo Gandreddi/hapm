@@ -30,6 +30,7 @@ def database_url() -> str:
 
 def _store() -> Any:
     from hapm_core.db import make_engine
+
     from hapm_sentinel.store import SentinelStore
 
     return SentinelStore(make_engine(database_url()))

@@ -27,6 +27,7 @@ BUILD_OPTIONS: dict[str, Any] = {
 def _context(runner: str | None, source: str) -> Any:
     from hapm_config import load_project
     from hapm_core.db import make_engine
+
     from hapm_sentinel.build import BuildContext
     from hapm_sentinel.cli import database_url
     from hapm_sentinel.engines.runner import runner_for

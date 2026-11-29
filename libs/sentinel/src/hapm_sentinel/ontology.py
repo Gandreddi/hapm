@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import yaml
+
 from hapm_sentinel.model import CONFIDENCE_RANK, Edge, Node
 
 DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "ontology.yaml"
