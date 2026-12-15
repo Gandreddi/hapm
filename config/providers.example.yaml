@@ -34,6 +34,14 @@ providers:
     max_concurrency: 1                          # Ollama and llama.cpp: 1; vLLM: 8 or more
     timeout_seconds: 120
     json_mode: json_schema
+  copilot:
+    # GitHub Copilot through the official SDK (ADR-0025). Needs the Copilot admin's approval in data_approval,
+    # `uv sync --all-packages --extra copilot`, and a GitHub token of a licensed account with the
+    # "Copilot Requests" permission. Never copy a token from an IDE. It offers chat only, no embeddings.
+    type: copilot_sdk
+    github_token_ref: env:COPILOT_GITHUB_TOKEN
+    max_concurrency: 2
+    timeout_seconds: 120
 
 # Each alias lists targets in order; the next target is tried on a retryable error or timeout.
 # For azure-openai, model is the DEPLOYMENT NAME you chose in Foundry, not the model's catalogue name.
@@ -47,6 +55,7 @@ aliases:
     targets:
       # Put your approved chat deployment first, for example:
       # - { provider: azure-openai, model: "<chat deployment name>" }
+      # - { provider: copilot, model: "<model id your Copilot plan offers>" }
       - { provider: fake, model: fake-smart }
   judge:
     timeout_seconds: 60

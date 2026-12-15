@@ -1,10 +1,11 @@
-"""Provider adapters behind one interface: Fake (tests and demo), Azure OpenAI, Anthropic, local OpenAI-compatible."""
+"""Provider adapters behind one interface: Fake (tests and demo), Azure OpenAI, Anthropic, Copilot and local."""
 
 import asyncio
 import hashlib
 import math
 import os
 import re
+import tempfile
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -324,6 +325,92 @@ class LocalOpenAIProvider:
         return EmbedResult(vectors, int(data.get("usage", {}).get("prompt_tokens", 0)), model)
 
 
+class CopilotProvider:
+    """GitHub Copilot through the official SDK (microsoft-copilot-sdk), used as a plain chat model (ADR-0025).
+
+    Sessions start in "empty" mode with no tools, so the model can only answer. Only the configured token is
+    used: never the signed-in user, an IDE session or a token from the environment.
+    """
+
+    def __init__(self, name: str, token: str, base_directory: str | None, max_concurrency: int, timeout: float) -> None:
+        self.name = name
+        self._token = token
+        # Empty mode needs its own storage; it never falls back to the user's ~/.copilot.
+        self._base_directory = base_directory or tempfile.mkdtemp(prefix="hapm-copilot-")
+        self._limit = asyncio.Semaphore(max_concurrency)
+        self._starting = asyncio.Lock()
+        self._timeout = timeout
+        self._client: Any = None
+
+    async def _connect(self) -> Any:
+        async with self._starting:
+            if self._client is None:
+                from copilot import CopilotClient, RuntimeConnection  # optional extra: hapm-gateway[copilot]
+
+                client = CopilotClient(
+                    mode="empty",
+                    github={"token": self._token, "use_logged_in_user": False},
+                    runtime=RuntimeConnection.for_default(base_directory=self._base_directory),
+                )
+                await client.start()
+                self._client = client
+            return self._client
+
+    async def chat(
+        self, model: str, messages: list[dict[str, str]], max_tokens: int | None, options: dict[str, Any]
+    ) -> ChatResult:
+        # The SDK has no limit on output tokens, so max_tokens is not sent; the gateway budget still applies.
+        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
+        schema = ((options.get("response_format") or {}).get("json_schema") or {}).get("schema")
+        used = {"input": 0, "output": 0, "model": model}
+
+        def on_event(event: Any) -> None:
+            if type(event.data).__name__ == "AssistantUsageData":
+                used["input"] += int(event.data.input_tokens or 0)
+                used["output"] += int(event.data.output_tokens or 0)
+                used["model"] = str(event.data.model or model)
+
+        async with self._limit:
+            session = None
+            try:
+                client = await self._connect()
+                session = await client.create_session(
+                    model=model,
+                    system_message={"mode": "replace", "content": system} if system else None,
+                    tools={"available_tools": []},
+                )
+                session.on(on_event)
+                event = await session.send_and_wait(prompt, response_schema=schema, timeout=self._timeout)
+            except TimeoutError as exc:
+                raise ProviderError(504, "copilot timed out", retryable=True) from exc
+            except ImportError as exc:
+                raise ProviderError(502, "the Copilot SDK is not installed (hapm-gateway[copilot])", False) from exc
+            except Exception as exc:  # the SDK raises untyped errors; the text may hold prompt data
+                raise ProviderError(502, f"copilot failed ({type(exc).__name__})", retryable=True) from exc
+            finally:
+                if session is not None:
+                    await self._forget(session)
+        content = getattr(getattr(event, "data", None), "content", None)
+        if not content:
+            raise ProviderError(502, "copilot returned no answer", retryable=True)
+        return ChatResult(str(content), used["input"], used["output"], str(used["model"]))
+
+    async def _forget(self, session: Any) -> None:
+        """Delete the conversation from disk: it holds repository content."""
+        try:
+            session_id = session.session_id
+            await session.disconnect()
+            await self._client.delete_session(session_id)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).warning("copilot session could not be deleted", exc_info=True)
+
+    async def embed(self, model: str, inputs: list[str]) -> EmbedResult:
+        raise ProviderError(400, "copilot_sdk does not offer embeddings", retryable=False)
+
+
 def _secret(ref: str | None, legacy_env: str | None) -> str:
     """Resolve env:/kv: references (hapm_config), falling back to the older *_env field names."""
     from hapm_config import resolve_ref
@@ -337,6 +424,11 @@ def build_provider(name: str, cfg: ProviderConfig, client: httpx.AsyncClient) ->
     """Return None when a real provider has no credentials, so it is simply unavailable."""
     if cfg.type == "fake":
         return FakeProvider(name, cfg.always_fail)
+    if cfg.type == "copilot_sdk":
+        token = _secret(cfg.github_token_ref, None)
+        if not token:
+            return None
+        return CopilotProvider(name, token, cfg.base_directory, cfg.max_concurrency, cfg.timeout_seconds)
     key = _secret(cfg.api_key_ref, cfg.api_key_env)
     if cfg.type == "local_openai":
         base = _secret(cfg.base_url_ref, None) or (cfg.endpoint or "")

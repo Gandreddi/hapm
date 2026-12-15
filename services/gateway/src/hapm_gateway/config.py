@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class ProviderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["fake", "azure_openai", "anthropic", "local_openai"]
+    type: Literal["fake", "azure_openai", "anthropic", "local_openai", "copilot_sdk"]
     always_fail: bool = False
     endpoint: str | None = None
     endpoint_ref: str | None = None
@@ -24,6 +24,9 @@ class ProviderConfig(BaseModel):
     max_concurrency: int = Field(default=1, ge=1, le=64)  # 1 for Ollama and llama.cpp, higher for vLLM
     timeout_seconds: float = Field(default=120, gt=0)
     json_mode: Literal["json_schema", "json_object", "none"] = "json_schema"
+    # copilot_sdk: GitHub token of an account with a Copilot licence (ADR-0025), and where the SDK keeps its files.
+    github_token_ref: str | None = None
+    base_directory: str | None = None
     # Deprecated spellings kept for older config files.
     endpoint_env: str | None = None
     api_key_env: str | None = None
@@ -99,6 +102,10 @@ class GatewayConfig(BaseModel):
             for target in alias.targets:
                 if target.provider not in self.providers:
                     raise ValueError(f"alias {name} uses unknown provider {target.provider}")
+                if self.providers[target.provider].type == "copilot_sdk" and not self.data_approval.strip():
+                    raise ValueError(
+                        f"alias {name} uses Copilot: data_approval must name the office approval (ADR-0025)"
+                    )
         return self
 
     def price(self, model: str) -> Price:

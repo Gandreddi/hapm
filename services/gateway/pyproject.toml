@@ -14,6 +14,10 @@ dependencies = [
   "pyyaml>=6.0.2",
 ]
 
+[project.optional-dependencies]
+# GitHub Copilot as a chat provider; installed only where ADR-0025 is approved.
+copilot = ["microsoft-copilot-sdk>=2.0.14,<3"]
+
 [tool.uv.sources]
 hapm-codeintel = { workspace = true }
 hapm-core = { workspace = true }
