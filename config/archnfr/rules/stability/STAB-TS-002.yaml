@@ -1,0 +1,15 @@
+id: STAB-TS-002
+version: 1
+nfr: stability
+requirement: NFR-STAB-04
+languages:
+- typescript
+title: Empty catch block
+severity: medium
+engine: tree-sitter
+query: |-
+  (catch_clause) @hit
+require: \{\s*(//[^\n]*\s*)*\}$
+rationale: The user sees success although the request failed.
+tactic: Show the error to the user and record it.
+false_positives: Optional features, such as reading local storage, may ignore errors on purpose.

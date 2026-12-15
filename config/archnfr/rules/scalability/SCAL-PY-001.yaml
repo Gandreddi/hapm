@@ -1,0 +1,16 @@
+id: SCAL-PY-001
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-01
+languages:
+- python
+title: Unbounded database query
+severity: medium
+engine: tree-sitter
+query: |-
+  ((call function: (attribute attribute: (identifier) @name) arguments: (argument_list) @args) @hit (#eq? @name "all") (#eq? @args "()"))
+require: select\(|query\(
+unless: \.(limit|where|filter|filter_by)\(
+rationale: Response time and memory grow with the table.
+tactic: Add limit and offset, or keyset paging, with a maximum page size.
+false_positives: Small reference tables are safe.

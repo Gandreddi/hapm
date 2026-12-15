@@ -5,6 +5,7 @@ requires-python = "==3.12.*"
 [manifest]
 members = [
     "hapm",
+    "hapm-archnfr",
     "hapm-audit",
     "hapm-codeintel",
     "hapm-config",
@@ -346,6 +347,7 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
+    { name = "hapm-archnfr" },
     { name = "hapm-audit" },
     { name = "hapm-codeintel" },
     { name = "hapm-config" },
@@ -383,6 +385,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "hapm-archnfr", editable = "libs/archnfr" },
     { name = "hapm-audit", editable = "services/audit" },
     { name = "hapm-codeintel", editable = "libs/codeintel" },
     { name = "hapm-config", editable = "libs/config" },
@@ -414,6 +417,35 @@ dev = [
     { name = "ruff", specifier = "==0.8.4" },
     { name = "types-jsonschema", specifier = ">=4.23" },
     { name = "types-pyyaml", specifier = ">=6.0" },
+]
+
+[[package]]
+name = "hapm-archnfr"
+version = "0.1.0"
+source = { editable = "libs/archnfr" }
+dependencies = [
+    { name = "hapm-codeintel" },
+    { name = "hapm-config" },
+    { name = "hapm-core" },
+    { name = "hapm-sentinel" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "tree-sitter" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hapm-codeintel", editable = "libs/codeintel" },
+    { name = "hapm-config", editable = "libs/config" },
+    { name = "hapm-core", editable = "libs/core" },
+    { name = "hapm-sentinel", editable = "libs/sentinel" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "pyyaml", specifier = ">=6.0.2" },
+    { name = "tree-sitter", specifier = ">=0.25,<0.28" },
+    { name = "typer", specifier = ">=0.15" },
 ]
 
 [[package]]

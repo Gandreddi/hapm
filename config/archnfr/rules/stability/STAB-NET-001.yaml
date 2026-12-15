@@ -1,0 +1,16 @@
+id: STAB-NET-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-01
+languages:
+- csharp
+title: Outbound HTTP client without a timeout
+severity: high
+engine: detector
+query: http_client_without_timeout
+rationale: HttpClient and HttpWebRequest wait 100 seconds by default, WebClient cannot be limited, and InfiniteTimeSpan
+  never gives up. A slow dependency then holds threads and connections until the caller fails too.
+tactic: Set an explicit Timeout on the client registration, or AddStandardResilienceHandler, with the value agreed
+  by the owner.
+false_positives: A timeout set in a shared library, a delegating handler or a CancellationToken per call is not
+  seen.

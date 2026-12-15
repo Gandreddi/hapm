@@ -1,0 +1,16 @@
+id: SCAL-PY-003
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-03
+languages:
+- python
+title: Database engine without pool settings
+severity: low
+engine: tree-sitter
+query: |-
+  ((call function: (_) @fn) @hit (#match? @fn "create_(async_)?engine$"))
+unless: pool_size|poolclass
+rationale: The default pool is five connections plus ten overflow for each process, which limits throughput without
+  anyone deciding it.
+tactic: Set pool_size, max_overflow and pool_timeout from configuration.
+false_positives: The defaults may be right for a small service.

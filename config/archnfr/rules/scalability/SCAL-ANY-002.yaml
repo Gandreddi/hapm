@@ -1,0 +1,15 @@
+id: SCAL-ANY-002
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-02
+languages:
+- csharp
+- python
+- typescript
+title: Remote or database call inside a loop
+severity: medium
+engine: detector
+query: remote_call_in_loop
+rationale: Latency grows with the number of items (N+1 calls).
+tactic: Fetch in one batch call or query, or run the calls in parallel with a limit.
+false_positives: Loops over a small fixed list are safe.

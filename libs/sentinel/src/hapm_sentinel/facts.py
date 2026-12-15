@@ -1,7 +1,7 @@
 """Deterministic facts the cross-repository linkers need, read by Sentinel's own parsers (no LLM, no engine).
 
-Python is parsed with `ast`; TypeScript and JavaScript with conservative regular expressions. Every fact
-carries the file and line it came from, so every linked edge has evidence.
+Python is parsed with `ast`, C# with tree-sitter (facts_cs), TypeScript and JavaScript with conservative
+regular expressions. Every fact carries the file and line it came from, so every linked edge has evidence.
 """
 
 import ast
@@ -94,6 +94,7 @@ class _PyFacts(ast.NodeVisitor):
         self.scope: list[str] = []
         self.kinds: list[str] = []
         self.decorators: set[int] = set()
+        self.binds: dict[str, str] = {}  # RabbitMQ queue -> routing key
         self.bound: dict[str, tuple[str, str]] = {}  # name -> (module, symbol) from `from m import s`
 
     def visit_Import(self, node: ast.Import) -> None:  # noqa: N802
@@ -230,7 +231,38 @@ class _PyFacts(ast.NodeVisitor):
                         "direction": "SUBSCRIBES",
                     }
                 )
+        elif name in ("basic_publish", "basic_consume", "queue_bind"):
+            self._rabbitmq(node, str(name))
         self.generic_visit(node)
+
+    def _rabbitmq(self, node: ast.Call, name: str) -> None:
+        """pika: a consumer of a queue bound to a routing key subscribes to that key."""
+
+        def value(keyword: str, position: int) -> str | None:
+            arg = next((k.value for k in node.keywords if k.arg == keyword), None)
+            if arg is None and len(node.args) > position:
+                arg = node.args[position]
+            if isinstance(arg, ast.Name):
+                return self.facts.constants.get(self.path, {}).get(arg.id)
+            return _const_str(arg)
+
+        if name == "queue_bind":
+            queue, key = value("queue", 0), value("routing_key", 2)
+            if queue and key:
+                self.binds[queue] = key
+            return
+        publish = name == "basic_publish"
+        topic = value("routing_key", 1) if publish else value("queue", 0)
+        symbol = self._symbol()
+        if not publish:
+            topic = self.binds.get(topic or "", topic)
+            callback = next((k.value for k in node.keywords if k.arg == "on_message_callback"), None)
+            symbol = callback.id if isinstance(callback, ast.Name) else symbol
+        if topic:
+            direction = "PUBLISHES" if publish else "SUBSCRIBES"
+            self.facts.topics.append(
+                {"file": self.path, "line": node.lineno, "symbol": symbol, "topic": topic, "direction": direction}
+            )
 
     def visit_Constant(self, node: ast.Constant) -> None:  # noqa: N802
         if isinstance(node.value, str) and SQL_HINT.search(node.value):
@@ -246,9 +278,10 @@ def sql_tables(facts: RepoFacts, path: str, line: int, symbol: str | None, sql: 
             facts.tables.append({"file": path, "line": line, "symbol": symbol, "table": table, "access": "READS"})
 
 
+TS_PROPERTY = re.compile(r"""^\s*([A-Za-z_]\w*(?:Url|URL|Uri|Host|Base))\s*:\s*["'`](https?://[^"'`]+)["'`]""")
 TS_CONST = re.compile(r"""(?:export\s+)?const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]+)["'`]""")
 TS_FETCH = re.compile(r"""\bfetch\(\s*([`"'])(.*?)\1(.*?)\)""")
-TS_AXIOS = re.compile(r"""\b(?:axios|http|client)\.(get|post|put|patch|delete)\(\s*([`"'])(.*?)\2""")
+TS_AXIOS = re.compile(r"""\b(?:axios|http|httpClient|client|api)\.(get|post|put|patch|delete)(?:<[^()]*>)?\(\s*([`"'])(.*?)\2""")
 TS_METHOD = re.compile(r"""method\s*:\s*["'](GET|POST|PUT|PATCH|DELETE)["']""", re.I)
 TS_ROUTE = re.compile(r"""\b(?:app|router)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]""")
 TS_TOPIC = re.compile(r"""\b(publish|subscribe)\(\s*["'`]([^"'`]+)["'`]""")
@@ -261,6 +294,8 @@ def _ts_url(raw: str) -> str:
 def ts_facts(path: str, text: str, facts: RepoFacts) -> None:
     for i, line in enumerate(text.splitlines(), start=1):
         for m in TS_CONST.finditer(line):
+            facts.constants.setdefault(path, {})[m.group(1)] = m.group(2)
+        for m in TS_PROPERTY.finditer(line):  # Angular environment.ts: ordersUrl: 'http://...'
             facts.constants.setdefault(path, {})[m.group(1)] = m.group(2)
         for m in TS_FETCH.finditer(line):
             method = TS_METHOD.search(m.group(3))
@@ -310,6 +345,17 @@ def _dep_lines(text: str, deps: list[str]) -> dict[str, int]:
     return out
 
 
+def _package_manifest(path: str, name: str, ecosystem: str, specs: dict[str, str]) -> dict[str, Any]:
+    return {
+        "file": path,
+        "ecosystem": ecosystem,
+        "name": name.lower(),
+        "version": "",
+        "deps": list(specs),
+        "dep_specs": specs,
+    }
+
+
 def manifest_facts(path: str, text: str, facts: RepoFacts) -> None:
     before = len(facts.manifests)
     _manifest(path, text, facts)
@@ -348,6 +394,20 @@ def _manifest(path: str, text: str, facts: RepoFacts) -> None:
                         "dep_specs": {d.lower(): str(v) for d, v in deps.items()},
                     }
                 )
+        elif name.endswith((".csproj", ".vbproj")):
+            refs = re.finditer(r'<PackageReference\s+Include="([^"]+)"(?:\s+Version="([^"]*)")?', text)
+            assembly = re.search(r"<AssemblyName>([^<]+)</AssemblyName>", text)
+            project_name = assembly.group(1) if assembly else name.rsplit(".", 1)[0]
+            packages = {m.group(1).lower(): m.group(2) or "" for m in refs}
+            facts.manifests.append(_package_manifest(path, project_name, "nuget", packages))
+        elif name == "packages.config":  # legacy .NET Framework
+            refs = re.finditer(r'<package\s+id="([^"]+)"\s+version="([^"]+)"', text)
+            packages = {m.group(1).lower(): m.group(2) for m in refs}
+            facts.manifests.append(_package_manifest(path, name, "nuget", packages))
+        elif name.startswith("requirements") and name.endswith(".txt"):
+            specs = [s.split("#")[0].strip() for s in text.splitlines()]
+            packages = {_dep_name(s): s for s in specs if s and not s.startswith("-")}
+            facts.manifests.append(_package_manifest(path, name, "pypi", packages))
         elif name == "go.mod":
             module = re.search(r"^module\s+(\S+)", text, re.M)
             requires = re.findall(r"^\s*([\w\.\-/]+)\s+v[\w\.\-+]+", text, re.M)
@@ -396,4 +456,8 @@ def repo_facts(files: dict[str, str]) -> RepoFacts:
             for i, line in enumerate(text.splitlines(), start=1):
                 if SQL_HINT.search(line):
                     sql_tables(facts, path, i, None, line)
+    if any(p.endswith(".cs") for p in files):
+        from hapm_sentinel.facts_cs import cs_facts
+
+        cs_facts(files, facts)
     return facts

@@ -1,0 +1,14 @@
+id: CONS-ANY-002
+version: 1
+nfr: consistency
+requirement: NFR-CONS-02
+languages:
+- csharp
+- python
+title: Database write and message publish without an outbox
+severity: high
+engine: detector
+query: dual_write
+rationale: If the process stops between the commit and the publish, other services never learn about the change.
+tactic: Store the message in an outbox table in the same transaction and publish it from there.
+false_positives: Change data capture on the database, outside the code, is not seen.

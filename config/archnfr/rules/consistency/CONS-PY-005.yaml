@@ -1,0 +1,17 @@
+id: CONS-PY-005
+version: 1
+nfr: consistency
+requirement: NFR-CONS-05
+languages:
+- python
+title: Read-modify-write without a lock
+severity: high
+engine: tree-sitter
+query: |-
+  ((assignment left: (attribute) @left right: (binary_operator left: (attribute) @right)) @hit (#eq? @left @right))
+require_scope: commit\(|\.save\(
+unless_scope: with_for_update|select_for_update
+unless_repo: version_id_col
+rationale: Two concurrent requests read the same value and one update is lost.
+tactic: Update in SQL, use SELECT ... FOR UPDATE, or add a version column.
+false_positives: Objects that only one request can see are flagged when the function also commits.

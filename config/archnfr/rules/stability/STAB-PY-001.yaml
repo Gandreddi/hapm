@@ -1,0 +1,13 @@
+id: STAB-PY-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-01
+languages:
+- python
+title: Outbound HTTP call without a timeout
+severity: high
+engine: detector
+query: python_http_without_timeout
+rationale: requests waits forever by default, so one hanging server can block every worker.
+tactic: Pass timeout=(connect, read) with the values agreed by the owner.
+false_positives: Calls through a requests.Session with a mounted default timeout are not analysed.

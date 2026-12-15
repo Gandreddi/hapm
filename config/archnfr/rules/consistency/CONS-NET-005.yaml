@@ -1,0 +1,17 @@
+id: CONS-NET-005
+version: 1
+nfr: consistency
+requirement: NFR-CONS-05
+languages:
+- csharp
+title: Read-modify-write without optimistic concurrency
+severity: high
+engine: tree-sitter
+query: |-
+  (assignment_expression left: (member_access_expression)) @hit
+require: ^[\w.]+\s*(\+=|-=)
+require_scope: SaveChanges
+unless_repo: RowVersion|ConcurrencyCheck|IsConcurrencyToken|Timestamp\]
+rationale: Two concurrent requests read the same value and one update is lost.
+tactic: Add a RowVersion concurrency token, or update in SQL with ExecuteUpdateAsync.
+false_positives: Counters on objects that are not entities are flagged when the method also saves.

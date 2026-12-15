@@ -1,0 +1,13 @@
+id: STAB-PY-003
+version: 1
+nfr: stability
+requirement: NFR-STAB-04
+languages:
+- python
+title: Exception swallowed without logging
+severity: high
+engine: detector
+query: swallowed_exception
+rationale: The failure leaves no trace, so lost work is never noticed.
+tactic: Log with log.exception and re-raise, or catch the specific exception and handle it.
+false_positives: Best-effort cleanup code may ignore errors on purpose.

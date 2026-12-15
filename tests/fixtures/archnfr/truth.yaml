@@ -1,0 +1,44 @@
+# Expected findings in the dummy repositories, written before the detectors. `text` is part of the line the
+# finding must point at (first occurrence). Anything else a rule reports is a false positive.
+# These defects were seeded by us: scores on them prove the pipeline works, not its quality on real code.
+stability:
+  - { repo: order-service, rule: STAB-NET-001, file: src/OrderService/Program.cs, text: "AddHttpClient<PaymentClient>" }
+  - { repo: order-service, rule: STAB-NET-002, file: src/OrderService/Program.cs, text: "AddHttpClient<PaymentClient>" }
+  - { repo: order-service, rule: STAB-NET-002, file: src/OrderService/Program.cs, text: "AddHttpClient<StockClient>" }
+  - { repo: order-service, rule: STAB-NET-003, file: src/OrderService/Clients/StockClient.cs, text: "for (var attempt" }
+  - { repo: order-service, rule: STAB-NET-006, file: src/OrderService/Clients/OrderEvents.cs, text: "catch (Exception)" }
+  - { repo: order-service, rule: STAB-ANY-001, file: src/OrderService/Controllers/OrderController.cs, text: "public async Task<IActionResult> Create" }
+  - { repo: legacy-billing, rule: STAB-NET-001, file: Controllers/InvoiceController.cs, text: "WebRequest.Create(url)" }
+  - { repo: legacy-billing, rule: STAB-NET-002, file: Controllers/InvoiceController.cs, text: "WebRequest.Create(url)" }
+  - { repo: legacy-billing, rule: STAB-NET-006, file: Controllers/InvoiceController.cs, text: "catch (Exception ex)" }
+  - { repo: legacy-billing, rule: STAB-ANY-001, file: Controllers/InvoiceController.cs, text: "public IHttpActionResult Get(int id)" }
+  - { repo: shipping-service, rule: STAB-NET-001, file: Program.cs, text: "AddHttpClient<CarrierClient>" }
+  - { repo: shipping-service, rule: STAB-NET-003, file: Program.cs, text: "WaitAndRetryAsync" }
+  - { repo: shipping-service, rule: STAB-NET-005, file: Program.cs, text: "AddHttpClient<CarrierClient>" }
+  - { repo: notification-worker, rule: STAB-PY-001, file: worker/sender.py, text: "MAIL_URL}/send" }
+  - { repo: notification-worker, rule: STAB-PY-002, file: worker/sender.py, text: "MAIL_URL}/send" }
+  - { repo: notification-worker, rule: STAB-PY-002, file: worker/sender.py, text: "SMS_URL}/send" }
+  - { repo: notification-worker, rule: STAB-PY-003, file: worker/main.py, text: "except Exception:" }
+  - { repo: notification-worker, rule: STAB-MQ-001, file: worker/main.py, text: "channel.basic_consume(" }
+  - { repo: pricing-ml, rule: STAB-PY-005, file: pricing/app.py, text: "self.model.predict.remote(features)" }
+  - { repo: pricing-ml, rule: STAB-ANY-001, file: pricing/app.py, text: "def price(self" }
+  - { repo: customer-portal, rule: STAB-TS-001, file: src/app/orders.service.ts, text: "this.http.post<number>" }
+  - { repo: admin-dashboard, rule: STAB-TS-001, file: src/api.ts, text: "/api/invoices/${id}`)" }
+  - { repo: admin-dashboard, rule: STAB-TS-002, file: src/api.ts, text: "} catch {}" }
+  - { repo: platform-infra, rule: STAB-CFG-001, file: helm/order-service/templates/deployment.yaml, text: "kind: Deployment" }
+consistency:
+  - { repo: order-service, rule: CONS-NET-001, file: src/OrderService/Controllers/OrderController.cs, text: "public async Task<IActionResult> Create" }
+  - { repo: order-service, rule: CONS-ANY-002, file: src/OrderService/Controllers/OrderController.cs, text: "public async Task<IActionResult> Create" }
+  - { repo: order-service, rule: CONS-ANY-004, file: src/OrderService/Controllers/OrderController.cs, text: "public async Task<IActionResult> Create" }
+  - { repo: notification-worker, rule: CONS-ANY-003, file: worker/main.py, text: "def on_order_created" }
+  - { repo: shipping-service, rule: CONS-ANY-003, file: PaymentSettledConsumer.cs, text: "public async Task Consume" }
+  - { repo: stock-service, rule: CONS-PY-005, file: stock/store.py, text: "item.available - quantity" }
+  # Two defects the first version of this list overlooked; added before the rules first ran.
+  - { repo: payment-service, rule: CONS-ANY-004, file: Program.cs, text: 'MapPost("/api/pay"' }
+  - { repo: order-service, rule: CONS-ANY-006, file: src/OrderService/Controllers/OrderController.cs, text: "public async Task<IActionResult> Create" }
+scalability:
+  - { repo: order-service, rule: SCAL-NET-001, file: src/OrderService/Controllers/OrderController.cs, text: "_db.Orders.ToListAsync()" }
+  - { repo: stock-service, rule: SCAL-PY-001, file: stock/store.py, text: "select(Item)).all()" }
+  - { repo: stock-service, rule: SCAL-ANY-002, file: stock/store.py, text: "prices.append(current_price" }
+  - { repo: stock-service, rule: SCAL-PY-003, file: stock/store.py, text: "create_engine(\"postgresql" }
+  - { repo: platform-infra, rule: SCAL-CFG-001, file: helm/order-service/templates/deployment.yaml, text: "kind: Deployment" }

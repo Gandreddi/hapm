@@ -1,0 +1,13 @@
+id: STAB-CFG-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-05
+languages:
+- config
+title: Deployment without a readiness probe
+severity: medium
+engine: detector
+query: deployment_without_probe
+rationale: Kubernetes sends traffic before the application is ready and during a failing rollout.
+tactic: Add readinessProbe and livenessProbe that call the health endpoint.
+false_positives: Probes added by an overlay or an admission controller are not seen.

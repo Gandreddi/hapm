@@ -1,0 +1,14 @@
+id: STAB-NET-002
+version: 1
+nfr: stability
+requirement: NFR-STAB-02
+languages:
+- csharp
+title: Outbound HTTP client without a resilience policy
+severity: medium
+engine: detector
+query: http_client_without_resilience
+rationale: One dropped connection becomes a failed request when nothing retries or breaks the circuit.
+tactic: Add Microsoft.Extensions.Http.Resilience or Polly on the client registration; retry only idempotent requests.
+false_positives: Policies applied by a service mesh or a company wrapper are not seen. A call that must not be retried
+  may be correct.

@@ -1,0 +1,15 @@
+id: STAB-PY-005
+version: 1
+nfr: stability
+requirement: NFR-STAB-01
+languages:
+- python
+title: ray.get without a timeout
+severity: high
+engine: tree-sitter
+query: |-
+  ((call function: (_) @fn) @hit (#eq? @fn "ray.get"))
+unless: timeout\s*=
+rationale: A lost or overloaded actor blocks the caller forever.
+tactic: Pass timeout= and handle ray.exceptions.GetTimeoutError.
+false_positives: Offline batch jobs may wait on purpose.

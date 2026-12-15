@@ -1,0 +1,13 @@
+id: STAB-TS-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-01
+languages:
+- typescript
+title: Browser HTTP call without a timeout
+severity: medium
+engine: detector
+query: browser_http_without_timeout
+rationale: The page waits with no feedback while the API hangs, and users press the button again.
+tactic: 'fetch: signal: AbortSignal.timeout(ms). axios: timeout. Angular: the RxJS timeout operator or one interceptor.'
+false_positives: A global fetch wrapper is not seen. Long uploads may need no limit.

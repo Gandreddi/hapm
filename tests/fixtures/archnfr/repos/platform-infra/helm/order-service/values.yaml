@@ -1,0 +1,4 @@
+replicaCount: 1
+image: acme/order-service:1.0
+resources:
+  limits: { cpu: 500m, memory: 512Mi }

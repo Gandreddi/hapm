@@ -1,0 +1,15 @@
+id: STAB-ANY-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-05
+languages:
+- csharp
+- python
+- typescript
+title: Service without a health check endpoint
+severity: medium
+engine: detector
+query: api_without_health_check
+rationale: The platform keeps sending traffic to an instance that cannot serve it.
+tactic: 'ASP.NET Core: AddHealthChecks and MapHealthChecks. FastAPI: a readiness route that checks dependencies.'
+false_positives: Health checks provided by the hosting platform, such as an IIS probe page, are not seen.

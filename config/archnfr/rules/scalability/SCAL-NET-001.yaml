@@ -1,0 +1,13 @@
+id: SCAL-NET-001
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-01
+languages:
+- csharp
+title: Unbounded database query
+severity: medium
+engine: detector
+query: unbounded_ef_query
+rationale: Response time and memory grow with the table.
+tactic: Add paging with a maximum page size.
+false_positives: Small reference tables are safe.

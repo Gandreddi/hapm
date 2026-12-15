@@ -1,0 +1,13 @@
+id: STAB-NET-005
+version: 1
+nfr: stability
+requirement: NFR-STAB-03
+languages:
+- csharp
+title: Retry policy without a circuit breaker
+severity: medium
+engine: detector
+query: http_client_without_breaker
+rationale: Without a breaker every request keeps waiting for a dependency that is known to be down.
+tactic: Add a circuit breaker to the same policy chain and return a fallback while it is open.
+false_positives: A breaker in a service mesh or API gateway is not seen. Non-critical calls may not need one.

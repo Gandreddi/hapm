@@ -1,0 +1,15 @@
+id: STAB-MQ-001
+version: 1
+nfr: stability
+requirement: NFR-STAB-06
+languages:
+- csharp
+- python
+title: RabbitMQ consumer without a prefetch limit or dead-letter queue
+severity: medium
+engine: detector
+query: consumer_without_limits
+rationale: The broker pushes every message to one consumer, and a message that always fails is lost or repeated
+  forever.
+tactic: Set basic_qos(prefetch_count=...) and declare the queue with a dead-letter exchange.
+false_positives: Limits set by broker policies, outside the code, are not seen.

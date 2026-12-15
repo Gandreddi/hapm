@@ -1,0 +1,14 @@
+id: CONS-ANY-003
+version: 1
+nfr: consistency
+requirement: NFR-CONS-03
+languages:
+- csharp
+- python
+title: Message consumer without duplicate protection
+severity: high
+engine: detector
+query: consumer_not_idempotent
+rationale: Brokers deliver at least once, so a redelivery repeats the effect, such as a second e-mail or booking.
+tactic: Record the message id with the effect and skip ids already processed.
+false_positives: An effect that is naturally idempotent, such as setting the same value again, is flagged.

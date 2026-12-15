@@ -1,0 +1,4 @@
+[project]
+name = "pricing-ml"
+version = "0.3.0"
+dependencies = ["ray[serve]>=2.35", "fastapi>=0.115", "numpy>=2.0"]

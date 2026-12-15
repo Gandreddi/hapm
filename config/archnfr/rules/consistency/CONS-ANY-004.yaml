@@ -1,0 +1,14 @@
+id: CONS-ANY-004
+version: 1
+nfr: consistency
+requirement: NFR-CONS-04
+languages:
+- csharp
+- python
+title: POST with side effects and no idempotency key
+severity: medium
+engine: detector
+query: post_not_idempotent
+rationale: A client that times out and retries creates the order or the payment twice.
+tactic: Accept an Idempotency-Key header, store it with the result and return the stored result on a repeat.
+false_positives: Duplicate protection by a unique database constraint is not seen.

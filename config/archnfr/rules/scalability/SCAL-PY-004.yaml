@@ -1,0 +1,14 @@
+id: SCAL-PY-004
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-05
+languages:
+- python
+title: Module-level dictionary used as a cache
+severity: low
+engine: tree-sitter
+query: |-
+  (module (expression_statement (assignment left: (identifier) @name right: (dictionary) @value) @hit) (#match? @name "(?i)cache|session") (#eq? @value "{}"))
+rationale: Each process has its own copy, it never shrinks, and instances disagree.
+tactic: Use a shared cache with an expiry time, or functools.lru_cache with maxsize.
+false_positives: A lookup filled once at start-up is safe.

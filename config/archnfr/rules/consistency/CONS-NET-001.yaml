@@ -1,0 +1,14 @@
+id: CONS-NET-001
+version: 1
+nfr: consistency
+requirement: NFR-CONS-01
+languages:
+- csharp
+title: Several SaveChanges in one flow without a transaction
+severity: high
+engine: detector
+query: repeated_save_without_transaction
+rationale: A failure between two saves leaves the data half updated.
+tactic: Save once, or use one explicit transaction. Keep remote calls outside it.
+false_positives: A transaction opened by the caller or a filter is not seen. Separate commits may be intended, for
+  example a status log.

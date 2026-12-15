@@ -1,0 +1,5 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+  legacy-billing:
+    image: acme/legacy-billing:latest

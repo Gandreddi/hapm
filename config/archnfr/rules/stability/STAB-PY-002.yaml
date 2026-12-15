@@ -1,0 +1,14 @@
+id: STAB-PY-002
+version: 1
+nfr: stability
+requirement: NFR-STAB-02
+languages:
+- python
+title: Outbound HTTP call without retries
+severity: medium
+engine: detector
+query: python_http_without_retry
+rationale: A short network fault becomes a failed operation.
+tactic: 'Wrap idempotent calls with tenacity: a retry limit and wait_random_exponential.'
+false_positives: Retries done by the caller or by redelivery of a queue message are not seen. A call that must not
+  repeat may be correct.

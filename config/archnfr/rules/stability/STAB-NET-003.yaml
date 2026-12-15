@@ -1,0 +1,13 @@
+id: STAB-NET-003
+version: 1
+nfr: stability
+requirement: NFR-STAB-02
+languages:
+- csharp
+title: Retry without exponential backoff and jitter
+severity: medium
+engine: detector
+query: retry_without_backoff
+rationale: Immediate or fixed-interval retries from every caller arrive together and keep a struggling service down.
+tactic: Use exponential backoff with jitter, for example UseJitter = true or Backoff.DecorrelatedJitterBackoffV2.
+false_positives: A delay computed in another method is not seen. A low-traffic batch job may accept a fixed delay.

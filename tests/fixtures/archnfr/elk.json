@@ -1,0 +1,22 @@
+{
+  "_comment": "Made-up runtime numbers for the dummy repositories. They only prove the ranking plumbing.",
+  "days": 14,
+  "services": {
+    "order-service": { "requests": 120000, "errors": 2400, "timeouts": 310, "p95_ms": 1850 },
+    "payment-service": { "requests": 43000, "errors": 90, "timeouts": 4, "p95_ms": 240 },
+    "stock-service": { "requests": 61000, "errors": 120, "timeouts": 12, "p95_ms": 95 },
+    "notification-worker": { "requests": 0, "errors": 0, "timeouts": 57, "p95_ms": null }
+  },
+  "calls": [
+    { "from": "order-service", "to": "stock-service", "count": 41000 },
+    { "from": "order-service", "to": "payment-service", "count": 40200 }
+  ],
+  "traffic": {
+    "order-service POST /api/orders": 41000,
+    "order-service GET /api/orders": 52000,
+    "order-service GET /api/orders/{id}": 27000,
+    "payment-service POST /api/pay": 43000,
+    "stock-service POST /stock/{sku}/reservations": 41000,
+    "stock-service GET /stock": 900
+  }
+}

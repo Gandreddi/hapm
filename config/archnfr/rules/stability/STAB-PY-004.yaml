@@ -1,0 +1,14 @@
+id: STAB-PY-004
+version: 1
+nfr: stability
+requirement: NFR-STAB-06
+languages:
+- python
+title: Unbounded in-memory queue
+severity: medium
+engine: tree-sitter
+query: |-
+  ((call function: (_) @fn arguments: (argument_list) @args) @hit (#match? @fn "^(queue|asyncio|multiprocessing)\\.(Queue|LifoQueue|PriorityQueue)$") (#eq? @args "()"))
+rationale: When producers are faster than consumers the queue grows until the process runs out of memory.
+tactic: Set maxsize and decide what happens when the queue is full.
+false_positives: A queue with a small, fixed number of producers may be safe.

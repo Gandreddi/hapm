@@ -1,0 +1,14 @@
+id: SCAL-NET-002
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-05
+languages:
+- csharp
+title: Session or cache held in process memory
+severity: medium
+engine: tree-sitter
+query: |-
+  ((invocation_expression function: (member_access_expression name: (identifier) @name)) @hit (#eq? @name "AddDistributedMemoryCache"))
+rationale: Each instance has its own copy, so users lose state when a second instance is added.
+tactic: Use a shared store such as Redis.
+false_positives: Single-instance or development-only registration may be intended.

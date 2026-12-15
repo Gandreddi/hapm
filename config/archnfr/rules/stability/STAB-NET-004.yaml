@@ -1,0 +1,13 @@
+id: STAB-NET-004
+version: 1
+nfr: stability
+requirement: NFR-STAB-02
+languages:
+- csharp
+title: Retries stacked on the same client
+severity: high
+engine: detector
+query: stacked_retries
+rationale: 'Retry layers multiply: three by three is nine calls for every user request while the dependency is failing.'
+tactic: Keep retries in one layer, normally the client registration, and remove the others.
+false_positives: Policies that handle different, non-overlapping failures are counted as stacked.

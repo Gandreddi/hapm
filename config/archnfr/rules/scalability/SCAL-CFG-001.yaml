@@ -1,0 +1,13 @@
+id: SCAL-CFG-001
+version: 1
+nfr: scalability
+requirement: NFR-SCAL-04
+languages:
+- config
+title: Deployment without autoscaling
+severity: low
+engine: detector
+query: deployment_without_autoscaling
+rationale: The number of instances stays the same when load rises.
+tactic: Add a HorizontalPodAutoscaler with limits agreed by the owner.
+false_positives: KEDA or an autoscaler defined in another repository is not seen.

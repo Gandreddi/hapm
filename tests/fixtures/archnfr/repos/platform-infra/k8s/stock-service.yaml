@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stock-service
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: stock-service
+          image: acme/stock-service:1.4
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: stock-service
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: stock-service }
+  minReplicas: 2
+  maxReplicas: 6

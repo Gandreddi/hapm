@@ -1,0 +1,14 @@
+id: STAB-NET-006
+version: 1
+nfr: stability
+requirement: NFR-STAB-04
+languages:
+- csharp
+title: Exception swallowed without logging
+severity: high
+engine: detector
+query: swallowed_exception
+rationale: The failure leaves no trace, so the caller and the support team believe the operation succeeded.
+tactic: Log with context and rethrow, or handle the specific exception and return an explicit failure.
+false_positives: Errors recorded through a helper whose name does not contain log, track, capture or report are
+  flagged.

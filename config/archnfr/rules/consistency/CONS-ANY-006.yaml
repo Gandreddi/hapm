@@ -1,0 +1,14 @@
+id: CONS-ANY-006
+version: 1
+nfr: consistency
+requirement: NFR-CONS-06
+languages:
+- csharp
+- python
+title: Updates in several services without compensation
+severity: high
+engine: detector
+query: no_compensation
+rationale: When a later step fails, the earlier services keep their change, for example stock stays reserved.
+tactic: 'Use a saga: one compensating action for every completed step, driven by stored state.'
+false_positives: Compensation done by another service or a nightly job is not seen. Needs a person to review.
