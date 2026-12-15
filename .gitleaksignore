@@ -1,0 +1,3 @@
+# Made-up values in two tests, in commits that are already public. The current tests build them at run time.
+f12af75a9920cbf3853c17629c608b92d957e61f:tests/unit/archnfr/test_archnfr.py:aws-access-token:376
+c965771349d952011a68b4d42c4898e1cfc7629d:tests/unit/gateway/test_secret_redaction.py:private-key:21

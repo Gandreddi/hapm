@@ -209,6 +209,11 @@ services:
     environment:
       <<: *env
       HAPM_SERVICE_NAME: orchestrator-worker
+      HAPM_ARCHNFR_WORKSPACE: /workspace
+    volumes:
+      - ../../config:/src/config:ro
+      # Reports and drafts, shared with the archnfr command. On Linux the folder must be writable for uid 10001.
+      - ../../workspace:/workspace
     depends_on:
       migrate: { condition: service_completed_successfully }
       temporal: { condition: service_healthy }

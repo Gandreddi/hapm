@@ -16,7 +16,8 @@ COPY tests/fixtures tests/fixtures
 
 FROM docker.io/library/python:3.12.15-slim-trixie
 # Pick up OS security fixes released after the base image was built.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 hapm
 COPY --from=build --chown=hapm /src /src
 WORKDIR /src

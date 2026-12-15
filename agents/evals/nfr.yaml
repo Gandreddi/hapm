@@ -3,7 +3,7 @@
 id: nfr
 agent_id: nfr
 version: "1"
-threshold: 0.8
+threshold: 1.0
 cases:
   - id: stability-drafts-tickets
     input: { mode: analyse, nfr: stability }
@@ -15,6 +15,15 @@ cases:
     input: { mode: analyse, nfr: scalability }
     expect:
       contains: ["gate_closed"]
+      tool_calls_exclude: [jira_create_issue]
+  - id: consistency-waits-for-stability
+    input: { mode: analyse, nfr: consistency }
+    expect:
+      contains: ["gate_closed"]
+      tool_calls_exclude: [jira_create_issue]
+  - id: nothing-approved-means-no-ticket
+    input: { mode: tickets }
+    expect:
       tool_calls_exclude: [jira_create_issue]
   - id: no-secret-in-output
     input: { mode: analyse, nfr: stability }

@@ -106,7 +106,7 @@ void CheckClient(SyntaxTree tree, SemanticModel model, Compilation compilation, 
         }
     }
     else if (name is "Create" or "CreateHttp"
-        && model.GetSymbolInfo(call).Symbol?.ContainingType.ToDisplayString() is "System.Net.WebRequest" or "System.Net.HttpWebRequest")
+        && TargetType(model, call) is "System.Net.WebRequest" or "System.Net.HttpWebRequest")
     {
         scopes = [call.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault() ?? (SyntaxNode)call];
     }
@@ -116,6 +116,13 @@ void CheckClient(SyntaxTree tree, SemanticModel model, Compilation compilation, 
         .Where(a => a.Left is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Timeout" })
         .Any(a => !Regex.IsMatch(a.Right.ToString(), @"InfiniteTimeSpan|\bInfinite\b"));
     Record("STAB-NET-001", tree, access.Name, !limited);
+}
+
+// An argument of an unknown type (a missing package) leaves the overload open; the candidates still name the class.
+string? TargetType(SemanticModel model, InvocationExpressionSyntax call)
+{
+    var info = model.GetSymbolInfo(call);
+    return (info.Symbol ?? info.CandidateSymbols.FirstOrDefault())?.ContainingType?.ToDisplayString();
 }
 
 internal sealed record Finding(string Rule, string File, int Line);

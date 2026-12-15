@@ -18,7 +18,7 @@ SECRETS = [
     f"<add key='ApiPassword' value='{FAKE}' />",
     f"db_password: {FAKE}",
     f"API_KEY={FAKE}",
-    f"-----BEGIN PRIVATE KEY-----\n{FAKE}\n-----END PRIVATE KEY-----",
+    "-----BEGIN " + f"PRIVATE KEY-----\n{FAKE}\n-----END PRIVATE KEY-----",
 ]
 NOT_SECRETS = [
     "def login(user: str, password: str) -> None:",

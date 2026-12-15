@@ -47,6 +47,24 @@ jobs:
           cat workspace/docs/validation.md
           ! grep -q "not checked" workspace/docs/validation.md
 
+  agents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --all-packages
+      - run: mkdir -p workspace && chmod 777 workspace
+      - run: make up
+      - name: Both agents through the real stack, with the approval gate
+        run: |
+          set -o pipefail
+          make archnfr-agents 2>&1 | tee result.txt || {
+            docker logs "$(docker ps -qf name=orchestrator-worker)" 2>&1 | tail -n 25 >> result.txt
+            echo "::error title=archnfr agents::$(tail -n 60 result.txt | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+            exit 1
+          }
+
   secrets:
     runs-on: ubuntu-24.04
     steps:

@@ -1,8 +1,8 @@
-# Eval suite for ArchAgent on the dummy repositories.
+# Eval suite for ArchAgent on the dummy repositories. One case: the agent has one task and no options.
 id: arch
 agent_id: arch
 version: "1"
-threshold: 0.8
+threshold: 1.0
 cases:
   - id: documents-are-valid
     input: { mode: document }

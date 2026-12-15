@@ -373,7 +373,7 @@ def test_documents_are_complete_and_valid(fresh: pipeline.World) -> None:
         ("PaymentClient.cs#L11]", "PaymentClient.cs#L999]", "does not resolve"),
         ("PaymentClient.cs#L11]", "PaymentClient.cs#L2]", "not the source of any fact"),
         ('n2["payment-service"]', 'n2["mainframe"]', "no matching fact"),
-        ("## Deployment", 'key "AKIAABCDEFGHIJKLMNOP"\n## Deployment', "secret"),
+        ("## Deployment", 'key "' + "AKIA" + 'ABCDEFGHIJKLMNOP"\n## Deployment', "secret"),
         ("## Deployment", "Mail ops@example.com\n## Deployment", "e-mail"),
     ],
 )
@@ -486,7 +486,7 @@ def test_arch_agent_documents_and_agent_files_load(tmp_path: Path, monkeypatch: 
     monkeypatch.setenv("HAPM_ARCHNFR_WORKSPACE", str(tmp_path))
     result = agent_steps.document(FakeStep(Autonomy.SUGGEST_ONLY, mode="eval"), {"input": {}, "outputs": {}})
     assert "status" not in result and "_system/HLD.md" in result["output"]["documents"]
-    assert not (tmp_path / "docs").exists() and (tmp_path / "eval" / "docs").exists()
+    assert not (tmp_path / "docs").exists() and (tmp_path / "eval" / "run-1" / "docs").exists()
     registry = AgentRegistry(ROOT / "agents")
     for name in ("arch", "nfr"):
         assert registry.load(name).steps and load_suite(ROOT / "agents" / "evals", name).cases

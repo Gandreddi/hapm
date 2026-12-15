@@ -1,5 +1,5 @@
 .PHONY: up down clean ps logs lint typecheck test check integration coverage e2e portal-check demo verify all \
-	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines archnfr-engines archnfr-demo
+	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines archnfr-engines archnfr-demo archnfr-agents
 
 PY = uv run python
 LIBS = libs/archnfr/src libs/telemetry/src libs/events/src libs/policy/src libs/core/src libs/memory/src libs/mcp_client/src \
@@ -61,6 +61,8 @@ archnfr-engines:
 	docker build -t hapm-archnfr-roslyn:1 deploy/archnfr/roslyn
 archnfr-demo:
 	uv run archnfr run
+archnfr-agents:
+	$(PY) -m scripts.archnfr_demo
 sentinel-engines:
 	docker build -t hapm-sentinel-graphify:0.9.115 -f deploy/sentinel/graphify.Dockerfile deploy/sentinel
 	docker build -t hapm-sentinel-scip:0.5.2 -f deploy/sentinel/scip.Dockerfile deploy/sentinel

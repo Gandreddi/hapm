@@ -13,8 +13,8 @@ from hapm_archnfr.runlog import RunLog
 
 def _settings(pctx: Any) -> Settings:
     settings = load_settings()
-    if pctx.ctx.mode == "eval":  # an evaluation never touches real reports or drafts
-        return settings.model_copy(update={"workspace": str(settings.out / "eval")})
+    if pctx.ctx.mode == "eval":  # never touches real reports or drafts; cases run in parallel
+        return settings.model_copy(update={"workspace": str(settings.out / "eval" / pctx.ctx.run_id)})
     return settings
 
 
