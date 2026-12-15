@@ -3,7 +3,7 @@
 Status: **approved by the repository owner on 2026-12-15.** Built and tested on ten dummy repositories; real
 repositories come next.
 
-Related: [discovery](discovery.md), [runbook](runbook.md), ADR-0024 (redaction), ADR-0025 (Copilot),
+Related: [high-level design](HLD.md), [low-level design](LLD.md), [discovery](discovery.md), [runbook](runbook.md), ADR-0024 (redaction), ADR-0025 (Copilot),
 ADR-0026 (extraction engines).
 
 ## 1. Flow
