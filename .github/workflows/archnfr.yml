@@ -27,7 +27,12 @@ jobs:
       - run: uv sync --all-packages
       - run: dotnet build -c Release deploy/archnfr/roslyn
       - name: Roslyn agrees with the seeded findings
-        run: HAPM_REQUIRE_ROSLYN=1 uv run pytest tests/unit/archnfr -q
+        run: |
+          set -o pipefail
+          HAPM_REQUIRE_ROSLYN=1 uv run pytest tests/unit/archnfr -q --tb=short 2>&1 | tee result.txt || {
+            echo "::error title=archnfr tests::$(tail -n 60 result.txt | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+            exit 1
+          }
       - name: Install the Mermaid renderer
         run: |
           npm install -g @mermaid-js/mermaid-cli@11
@@ -48,4 +53,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 git /repo --no-banner --redact
+      - name: Scan the whole history; values are redacted in the output
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" \
+            zricethezav/gitleaks:v8.21.2 git /repo --no-banner --redact -f json -r /out/leaks.json || {
+            echo "::error title=gitleaks::$(jq -r '.[] | "\(.RuleID) \(.File):\(.StartLine) \(.Commit[0:7])"' "$RUNNER_TEMP/out/leaks.json" | sort -u | head -n 60 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }
