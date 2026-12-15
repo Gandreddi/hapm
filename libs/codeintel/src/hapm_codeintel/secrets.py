@@ -25,7 +25,9 @@ _VALUE_PATTERNS = [
     re.compile(r"""((?:key|name)\s*=\s*["']""" + _KEY + r"""["']\s+value\s*=\s*["'])([^"']+)""", re.I),
     # YAML or .env: password: x9..., API_KEY=x9... (a digit is required, so type annotations never match)
     re.compile(
-        r"""(^[ \t]*(?:-[ \t]+|export[ \t]+)?""" + _KEY + r"""[ \t]*[:=][ \t]*)(?=[^\s"']*\d)([^\s"',;(){}\[\]]{6,})(?=[ \t]*$)""",
+        r"""(^[ \t]*(?:-[ \t]+|export[ \t]+)?"""
+        + _KEY
+        + r"""[ \t]*[:=][ \t]*)(?=[^\s"']*\d)([^\s"',;(){}\[\]]{6,})(?=[ \t]*$)""",
         re.I | re.M,
     ),
 ]

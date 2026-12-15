@@ -281,7 +281,9 @@ def sql_tables(facts: RepoFacts, path: str, line: int, symbol: str | None, sql: 
 TS_PROPERTY = re.compile(r"""^\s*([A-Za-z_]\w*(?:Url|URL|Uri|Host|Base))\s*:\s*["'`](https?://[^"'`]+)["'`]""")
 TS_CONST = re.compile(r"""(?:export\s+)?const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]+)["'`]""")
 TS_FETCH = re.compile(r"""\bfetch\(\s*([`"'])(.*?)\1(.*?)\)""")
-TS_AXIOS = re.compile(r"""\b(?:axios|http|httpClient|client|api)\.(get|post|put|patch|delete)(?:<[^()]*>)?\(\s*([`"'])(.*?)\2""")
+TS_AXIOS = re.compile(
+    r"""\b(?:axios|http|httpClient|client|api)\.(get|post|put|patch|delete)(?:<[^()]*>)?\(\s*([`"'])(.*?)\2"""
+)
 TS_METHOD = re.compile(r"""method\s*:\s*["'](GET|POST|PUT|PATCH|DELETE)["']""", re.I)
 TS_ROUTE = re.compile(r"""\b(?:app|router)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]""")
 TS_TOPIC = re.compile(r"""\b(publish|subscribe)\(\s*["'`]([^"'`]+)["'`]""")

@@ -11,6 +11,11 @@ from dataclasses import dataclass, field
 import tree_sitter_c_sharp
 from tree_sitter import Language, Node, Parser
 
+__all__ = [
+    "Arg", "Call", "Class", "CsFile", "Member", "Node", "ancestor", "base_type", "end_of", "line_of", "parse_file",
+    "string_value", "text_of", "walk",
+]  # fmt: skip
+
 LANGUAGE = Language(tree_sitter_c_sharp.language())
 MEMBERS = ("method_declaration", "constructor_declaration", "property_declaration")
 CLASSES = ("class_declaration", "record_declaration", "struct_declaration", "interface_declaration")

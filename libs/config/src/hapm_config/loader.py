@@ -129,7 +129,9 @@ def check(project: ProjectConfig, providers: dict[str, Any] | None = None) -> Ch
         usable = []
         for name in live:
             cfg = providers["providers"][name]
-            refs = [cfg.get(k) for k in ("api_key_ref", "endpoint_ref", "base_url_ref") if cfg.get(k)]
+            refs = [
+                cfg.get(k) for k in ("api_key_ref", "endpoint_ref", "base_url_ref", "github_token_ref") if cfg.get(k)
+            ]
             if cfg.get("type") == "local_openai" and not (cfg.get("base_url_ref") or cfg.get("endpoint")):
                 continue  # a local server without an address is not usable
             try:

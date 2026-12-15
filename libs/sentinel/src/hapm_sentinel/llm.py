@@ -35,15 +35,21 @@ class ChatReply:
 
 class GatewayLLM:
     def __init__(
-        self, url: str | None = None, run_id: str | None = None, team: str = "sentinel", timeout: float = 180
+        self,
+        url: str | None = None,
+        run_id: str | None = None,
+        team: str = "sentinel",
+        timeout: float = 180,
+        agent_id: str = "sentinel",
     ) -> None:
         self.url = (url or os.environ.get("HAPM_GATEWAY_URL") or "http://127.0.0.1:8001").rstrip("/")
         self.run_id = run_id
         self.team = team
+        self.agent_id = agent_id
         self.timeout = timeout
 
     def _headers(self) -> dict[str, str]:
-        headers = {"X-HAPM-Agent-Id": "sentinel", "X-HAPM-Team-Id": self.team}
+        headers = {"X-HAPM-Agent-Id": self.agent_id, "X-HAPM-Team-Id": self.team}
         if self.run_id:
             headers["X-HAPM-Run-Id"] = self.run_id
         return headers

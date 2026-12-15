@@ -180,9 +180,9 @@ def endpoints_of(path: str, f: CsFile) -> list[dict[str, Any]]:
                 if found:
                     groups[text_of(node.child_by_field_name("name"))] = found.group(1)
         for call in f.top_level.calls:
-            template = string_value(call.arg(0)) if call.name in MAP_CALLS else None
-            if template is not None:
-                route, verb = route_join(groups.get(call.receiver, ""), template), MAP_CALLS[call.name]
+            pattern = string_value(call.arg(0)) if call.name in MAP_CALLS else None
+            if pattern is not None:
+                route, verb = route_join(groups.get(call.receiver, ""), pattern), MAP_CALLS[call.name]
                 symbol = f"Program.{verb} {route}"
                 out.append(_endpoint(path, call.line, end_of(call.node), symbol, verb, route, "minimal-api"))
     return out
@@ -214,11 +214,11 @@ def http_call(repo: CsRepo, cls: Class | None, member: Member, call: Call) -> tu
         url = repo.value(arg)
         if url is None and arg is not None:
             url = _local_value(repo, member, text_of(arg))
-        url = url or "{url}"
+        address = url or "{url}"
         base = repo.base_urls.get(member.cls, "")
-        if url.startswith("/") and base:
-            url = base.rstrip("/") + url
-        return sent.group(1).upper(), url
+        if address.startswith("/") and base:
+            address = base.rstrip("/") + address
+        return sent.group(1).upper(), address
     if call.name in ("Create", "CreateHttp") and call.receiver.split(".")[-1] in ("WebRequest", "HttpWebRequest"):
         verb = re.search(r'\.Method\s*=\s*"(\w+)"', text_of(member.node))
         arg = call.arg(0)
