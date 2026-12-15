@@ -1,8 +1,7 @@
 # Design: ArchAgent and NFR Agent
 
-Status: **built on ten dummy repositories, waiting for your review.** The prompt asked for a stop after this
-document. You then asked for a working agent on dummy repositories, so the design and the code were made
-together. Anything you change here will be changed in the code.
+Status: **approved by the repository owner on 2026-12-15.** Built and tested on ten dummy repositories; real
+repositories come next.
 
 Related: [discovery](discovery.md), [runbook](runbook.md), ADR-0024 (redaction), ADR-0025 (Copilot),
 ADR-0026 (extraction engines).
