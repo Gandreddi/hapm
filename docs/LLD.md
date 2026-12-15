@@ -330,8 +330,9 @@ ELK addresses and keys must be references such as `env:ELK_API_KEY`. A plain val
 | Stage gate is closed | `GateClosed` with the reason. The agent reports it and creates nothing |
 | `data_approval` is empty and the provider is real | The run stops before any code is sent |
 
-**Known gap in the audit log:** runs from the command line record tokens but always a cost of 0. Runs as an agent record
-cost but 0 tokens. The gateway's own usage records hold both.
+**Usage in the audit log.** Each answered model call is logged with its model, tokens and cost, as reported by the gateway,
+even when the answer is then discarded. The last line of a run holds the totals. The cost comes from `prices` in the gateway
+configuration, so with Copilot it is not the billed amount.
 
 ## 11. Tests
 

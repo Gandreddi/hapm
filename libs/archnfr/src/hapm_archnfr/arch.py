@@ -205,13 +205,18 @@ class ArchAgent:
         start = time.monotonic()
         try:
             reply = self.chat(self.settings.summary_alias, PURPOSE_SYSTEM, prompt, PURPOSE_SCHEMA)
-            found = re.search(r"\{.*\}", reply.text, re.S)
-            sentences = json.loads(found.group(0)).get("sentences", []) if found else []
         except Exception as exc:  # optional text; the document stands without it
             self.log.write("llm", "purpose", repo=repo, status=type(exc).__name__)
             return []
         ms = round((time.monotonic() - start) * 1000)
         self.log.llm("purpose", self.settings.summary_alias, reply.model, reply.tokens_in, reply.tokens_out, reply.cost, ms)  # fmt: skip
+        try:
+            found = re.search(r"\{.*\}", reply.text, re.S)
+            sentences = json.loads(found.group(0)).get("sentences", []) if found else []
+        except (ValueError, AttributeError):  # not the JSON that was asked for; the call is already logged
+            return []
+        if not isinstance(sentences, list):
+            return []
         kept = []
         for s in sentences[:4]:
             refs = set(CITE.findall(str(s)))

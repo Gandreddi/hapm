@@ -87,6 +87,11 @@ class PluginContext:
             raise ApplicationError(f"tool {tool} failed: {exc.code}: {exc}", non_retryable=True) from exc
 
     def chat(self, prompt: str, alias: str | None = None, system: str | None = None) -> tuple[str, float]:
+        answer = self.chat_usage(prompt, alias, system)
+        return answer.text, answer.cost_usd
+
+    def chat_usage(self, prompt: str, alias: str | None = None, system: str | None = None) -> "ChatAnswer":
+        """Like chat, with the token counts and the model that answered."""
         return chat(
             self.deps,
             self.ctx,
@@ -122,9 +127,18 @@ def _step_event(deps: Deps, ctx: CallerContext, step: str, kind: str, status: st
         )
 
 
+@dataclass(frozen=True)
+class ChatAnswer:
+    text: str
+    cost_usd: float
+    tokens_in: int
+    tokens_out: int
+    model: str
+
+
 def chat(
     deps: Deps, ctx: CallerContext, alias: str, system: str, prompt: str, fake_delay: float, max_tokens: int | None
-) -> tuple[str, float]:
+) -> ChatAnswer:
     headers = ctx.headers()
     if fake_delay:
         headers["X-HAPM-Fake-Delay"] = str(fake_delay)
@@ -143,15 +157,23 @@ def chat(
     if resp.status_code != 200:
         raise ApplicationError(f"gateway refused the call ({resp.status_code}): {resp.text[:300]}", non_retryable=True)
     data = resp.json()
-    return data["choices"][0]["message"]["content"], float(data["hapm"]["cost_usd"])
+    usage, meta = data.get("usage") or {}, data["hapm"]
+    return ChatAnswer(
+        data["choices"][0]["message"]["content"],
+        float(meta["cost_usd"]),
+        int(usage.get("prompt_tokens") or 0),
+        int(usage.get("completion_tokens") or 0),
+        f"{meta.get('provider', '')}:{meta.get('provider_model', '')}",
+    )
 
 
 def call_llm(
     deps: Deps, ctx: CallerContext, agent: AgentConfig, step: LlmStep, prompt: str, fake_delay: float
 ) -> tuple[str, float]:
-    return chat(
+    answer = chat(
         deps, ctx, step.model_alias or agent.model_alias, agent.system_prompt, prompt, fake_delay, step.max_tokens
     )
+    return answer.text, answer.cost_usd
 
 
 def load_plugin(ref: str) -> Callable[..., Any]:

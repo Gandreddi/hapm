@@ -24,8 +24,8 @@ def _chat(pctx: Any, settings: Settings) -> Chat | None:
     pipeline.check_data_approval([settings.review_alias, settings.summary_alias])
 
     def chat(alias: str, system: str, user: str, schema: dict[str, Any]) -> Reply:
-        text, cost = pctx.chat(user, alias=alias, system=system)
-        return Reply(text, alias, cost=cost)
+        r = pctx.chat_usage(user, alias=alias, system=system)
+        return Reply(r.text, r.model, r.tokens_in, r.tokens_out, r.cost_usd)
 
     return chat
 

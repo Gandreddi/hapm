@@ -31,6 +31,7 @@ class ChatReply:
     completion_tokens: int
     provider: str
     model: str
+    cost_usd: float = 0.0
 
 
 class GatewayLLM:
@@ -78,6 +79,7 @@ class GatewayLLM:
             int(usage.get("completion_tokens", 0)),
             str(meta.get("provider", "")),
             str(meta.get("provider_model", "")),
+            float(meta.get("cost_usd") or 0),
         )
 
     def embed(self, alias: str, texts: list[str]) -> list[list[float]]:

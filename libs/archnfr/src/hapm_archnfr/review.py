@@ -69,7 +69,7 @@ def gateway_chat(run_id: str) -> Chat:
 
     def chat(alias: str, system: str, user: str, schema: dict[str, Any]) -> Reply:
         r = llm.chat(alias, system, user, schema, max_tokens=700)
-        return Reply(r.content, f"{r.provider}:{r.model}", r.prompt_tokens, r.completion_tokens)
+        return Reply(r.content, f"{r.provider}:{r.model}", r.prompt_tokens, r.completion_tokens, r.cost_usd)
 
     return chat
 

@@ -589,3 +589,48 @@ def test_eval_suites_accept_the_agents_and_reject_bad_output(tmp_path: Path, mon
     assert score_output(case.expect, {"outputs": {"document": made}})["score"] == 1
     broken = {**made, "validation_errors": ["x"]}
     assert score_output(case.expect, {"outputs": {"document": broken}})["score"] < 1
+
+
+def fake_gateway(monkeypatch: pytest.MonkeyPatch, content: str) -> None:
+    """Answers like services/gateway: usage at the top level, cost and model under `hapm`."""
+    body = {
+        "choices": [{"message": {"content": content}}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+        "hapm": {"provider": "copilot", "provider_model": "model-x", "cost_usd": 0.25},
+    }
+    request = httpx.Request("POST", "http://gateway.test/v1/chat")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(200, json=body, request=request))
+
+
+@pytest.mark.parametrize("content", ["not json", '{"sentences": null}', '{"sentences": []}'])
+@pytest.mark.parametrize("through", ["command line", "agent"])
+def test_run_log_has_tokens_and_cost(
+    fresh: pipeline.World, monkeypatch: pytest.MonkeyPatch, through: str, content: str
+) -> None:
+    from hapm_archnfr.review import gateway_chat
+    from hapm_core.context import CallerContext
+    from hapm_orchestrator.graph import PluginContext
+
+    fake_gateway(monkeypatch, content)
+    if through == "agent":
+        ctx = CallerContext(agent_id="nfr", team_id="engineering", run_id="run-1")
+        agent: Any = SimpleNamespace(model_alias="smart", system_prompt="s")
+        deps: Any = SimpleNamespace(gateway_url="http://gateway.test")
+        step = PluginContext(deps, ctx, agent, None, {}, {}, "analyse")  # type: ignore[arg-type]
+        assert step.chat("hello") == (content, 0.25)  # the Developer agent relies on this pair
+        monkeypatch.setattr(pipeline, "check_data_approval", lambda aliases: None)
+        chat = agent_steps._chat(step, fresh.settings.model_copy(update={"llm": "gateway"}))
+    else:
+        chat = gateway_chat("run-1")
+    assert chat
+    pipeline.run_nfr(fresh, "stability", chat)
+    reviews = fresh.log.llm_calls
+    pipeline.run_arch(fresh, chat)  # every answer here is unusable, and still paid for
+    assert fresh.log.llm_calls > reviews > 0
+    totals = fresh.log.finish()
+    assert totals["tokens"] == 120 * totals["llm_calls"]
+    assert totals["cost_usd"] == pytest.approx(0.25 * totals["llm_calls"])
+    calls = [r for r in read_jsonl(fresh.log.path) if r["kind"] == "llm"]
+    assert len(calls) == totals["llm_calls"]
+    for c in calls:
+        assert (c["tokens_in"], c["tokens_out"], c["cost_usd"], c["model"]) == (100, 20, 0.25, "copilot:model-x")
