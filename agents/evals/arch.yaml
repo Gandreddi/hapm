@@ -1,4 +1,5 @@
 # Eval suite for ArchAgent on the dummy repositories. One case: the agent has one task and no options.
+# The check uses json_schema because `contains` reads only the run summary, not the step outputs.
 id: arch
 agent_id: arch
 version: "1"
@@ -7,8 +8,27 @@ cases:
   - id: documents-are-valid
     input: { mode: document }
     expect:
-      contains: ["order-service/HLD.md", "legacy-billing/LLD.md", "_system/HLD.md"]
-      not_contains: ["FakeProbe123", "does not resolve"]
+      json_schema:
+        type: object
+        required: [outputs]
+        properties:
+          outputs:
+            type: object
+            required: [document]
+            properties:
+              document:
+                type: object
+                required: [documents, lowest_coverage, validation_errors, skipped]
+                properties:
+                  documents:
+                    minItems: 21
+                    allOf:
+                      - contains: { const: order-service/HLD.md }
+                      - contains: { const: legacy-billing/LLD.md }
+                      - contains: { const: _system/HLD.md }
+                  lowest_coverage: { minimum: 0.8 }
+                  validation_errors: { maxItems: 0 }
+                  skipped: { maxProperties: 0 }
       tool_calls: []
       max_cost: 0.5
 online:

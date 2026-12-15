@@ -556,3 +556,36 @@ def test_roslyn_agrees_with_tree_sitter_on_the_seeded_code(world: pipeline.World
         ours = {(f.rule, f.file, f.line) for f in run_rules(rules, Context(code, world.facts[repo]), "0")}
         answer = run_dotnet({p: t for p, t in code.files.items() if p.endswith((".cs", ".csproj"))})
         assert {(r["rule"], r["file"], r["line"]) for r in answer["findings"]} == ours, repo
+
+
+def test_eval_suites_accept_the_agents_and_reject_bad_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from hapm_core.scoring import score_output
+    from hapm_eval.suite import load_suite
+    from hapm_orchestrator.agents import Autonomy
+
+    monkeypatch.setenv("HAPM_ARCHNFR_WORKSPACE", str(tmp_path))
+    step = FakeStep(Autonomy.SUGGEST_ONLY, mode="eval")
+
+    def run_nfr_agent(task: dict[str, Any]) -> dict[str, Any]:
+        state: dict[str, Any] = {"input": task, "outputs": {}}
+        state["outputs"]["analyse"] = agent_steps.analyse(step, state)["output"]
+        done = agent_steps.create_issues(step, state)
+        state["outputs"]["create_issues"] = done["output"]
+        return {"outputs": state["outputs"], "tool_calls": done["tool_calls"]}
+
+    suites = ROOT / "agents" / "evals"
+    cases = {c.id: c for c in load_suite(suites, "nfr").cases}
+    for case in cases.values():
+        result = score_output(case.expect, run_nfr_agent(dict(case.input)))
+        assert result["score"] == 1, (case.id, result)
+    leaked = {"outputs": {"analyse": {"drafts": [{"title": "Password=FakeProbe123"}]}}}
+    assert score_output(cases["no-secret-in-output"].expect, leaked)["score"] == 0
+    empty = {"outputs": {"analyse": {"drafts": []}}}
+    assert score_output(cases["later-stage-stays-closed"].expect, empty)["score"] < 1
+    assert score_output(cases["stability-drafts-tickets"].expect, empty)["score"] < 1
+
+    case = load_suite(suites, "arch").cases[0]
+    made = agent_steps.document(step, {"input": {}, "outputs": {}})["output"]
+    assert score_output(case.expect, {"outputs": {"document": made}})["score"] == 1
+    broken = {**made, "validation_errors": ["x"]}
+    assert score_output(case.expect, {"outputs": {"document": broken}})["score"] < 1

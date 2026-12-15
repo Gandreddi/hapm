@@ -5,6 +5,8 @@ x-python: &python
   build:
     context: ../..
     dockerfile: deploy/docker/python.Dockerfile
+    args:
+      HAPM_UV_ARGS: ${HAPM_UV_ARGS:-}
   mem_limit: 256m
   restart: unless-stopped
   volumes:
@@ -148,6 +150,7 @@ services:
     environment:
       <<: *env
       HAPM_SERVICE_NAME: gateway
+      COPILOT_GITHUB_TOKEN: ${COPILOT_GITHUB_TOKEN:-}
       HAPM_DB_HOST: postgres
       # Model provider credentials go to the gateway only.
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}

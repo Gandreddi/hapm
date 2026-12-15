@@ -2,9 +2,9 @@
 
 - Date: 2026-12-15
 - Branch: `Appala/ArchNFRAgent`, cut from `phase2-sentinel` at `e92277a`
-- Status: **STOP. Waiting for answers to section 5 before Step 2 (Design).**
+- Status: answered on 2026-12-15, see section 9. The design is in [design.md](design.md).
 
-This document records what was checked. No agent code has been written yet. "Checked" means a command was
+This document records what was checked before any agent code was written. "Checked" means a command was
 run or the code was read on the development laptop; anything else is marked "not checked".
 
 ## 1. Summary
@@ -183,3 +183,16 @@ The second command prints `False` (not detected); the third lists both files as 
 
 After questions 1 to 5 are answered: `docs/design.md` (Step 2), then stop again for approval. Extractors and
 rules (Step 4) can be built and tested on fixtures without office access; Steps 5 to 7 need it.
+
+## 9. Answers from the owner (2026-12-15)
+
+| Question | Answer |
+|---|---|
+| Spec gates | No separate Phase 3; build on `phase2-sentinel`. Spec files are written at the end for approved drafts |
+| Source control | GitHub. Models through GitHub Copilot |
+| Output location | A git-ignored local folder, never this repository |
+| Secrets fix | Yes, first (ADR-0024) |
+| C# depth | Both tree-sitter and Roslyn (ADR-0026). .NET support is required |
+| Repositories | Dummy names for now. The mix: Angular, React, .NET Core, legacy .NET, Python, RabbitMQ, Ray |
+
+Questions 7 to 11 are still open and are needed before a run on real repositories.

@@ -44,6 +44,15 @@
     eval. On a long-lived local database the eval can fail for stale-data reasons (every autofixable
     finding already ticketed); `make clean` then `make up` and `make dev-demo` restores 10/10.
 
+17. **ArchAgent and NFR Agent have only seen dummy repositories.** The same author wrote the rules and the seeded
+    defects, so finding all of them says nothing about precision on real code. Triage decides that.
+18. **Copilot has never been called live** (ADR-0025). It needs a licence, a token and the office approval.
+19. **The NFR Agent cannot clone private repositories inside the containers.** Run `archnfr` on the host and use
+    the agent for tickets.
+20. **The Developer agent repairs Python only** and does not read the generated spec files, so approved .NET tickets
+    are fixed by people for now.
+21. **Two findings in old commits are listed in `.gitleaksignore`.** Both are made-up test values.
+
 ## Fixed during implementation
 - Phase 1: the Developer step named `plan` collided with the workflow's own `plan` node; renamed to
   `plan_work`, and `plan`/`finish` are now reserved step ids.

@@ -70,6 +70,59 @@ Sentinel MCP connector: http://127.0.0.1:8106/mcp (read-only). From the host, Se
 Postgres on 127.0.0.1 (not `localhost`: on Windows that name first tries IPv6 and took over two minutes).
 Full guide: docs/sentinel.md.
 
+## ArchAgent and NFR Agent
+Design: [design.md](design.md). Everything below reads repositories and ELK, and writes only `workspace/`.
+
+### Try it on the dummy repositories
+```bash
+uv sync --all-packages
+uv run archnfr doctor
+uv run archnfr run
+```
+Then read `workspace/reports/nfr/stability/summary.md`, `workspace/docs/_system/HLD.md` and
+`workspace/docs/validation.md`. No Docker, model or network is needed. `make archnfr-agents` runs both agents through
+the stack (`make up` first).
+
+### Use your own ten repositories
+1. Copy `config/archnfr.example.yaml` to `config/archnfr.yaml` and `config/repos.example.txt` to `config/repos.txt`.
+   Both copies are git-ignored.
+2. In `config/repos.txt`, put one clone URL or local path per line. Git uses the sign-in already set up on your machine.
+   In `config/archnfr.yaml`, set `repos_file: config/repos.txt`.
+3. Set `elk.backend: off`, or fill in the Elasticsearch settings. The key must be read-only. The example file holds
+   made-up numbers, so never combine it with real repositories.
+4. Run `uv run archnfr doctor`, then `uv run archnfr extract`.
+5. Check `workspace/service_catalog.draft.yaml`: host names, owners and publishers. Copy it to
+   `config/service_catalog.yaml` and set `confirmed: true`.
+6. Choose `critical_journeys` and `jira_project`, then run `uv run archnfr run`.
+
+### Triage and tickets
+```bash
+uv run archnfr triage list stability
+uv run archnfr triage decide <finding> reject --reason "timeout is set in the mesh" --reviewer "Payments team"
+uv run archnfr eval
+uv run archnfr drafts list
+uv run archnfr drafts approve <draft> --by "Name"
+uv run archnfr specs <draft>
+```
+You can also edit `workspace/triage/stability.csv` in Excel. Decisions survive the next run.
+
+To create Jira issues, run the `nfr` agent with input `{"mode": "tickets"}`. It shows the drafts you approved with the
+command above and waits once more at its gate. For real repositories, do the analysis with `archnfr` on your machine and
+use the agent only for this step: the containers have no Git sign-in and cannot see local paths.
+
+Other stages: add `consistency` to `enabled_nfrs` after stability passes its gate.
+
+### Optional parts
+| Part | How to turn it on |
+|---|---|
+| Copilot models | Read ADR-0025. In `.env` set `COPILOT_GITHUB_TOKEN` and `HAPM_UV_ARGS=--extra copilot`; put `provider: copilot` first under `smart` and `fast` in `config/providers.yaml`, fill `data_approval`; run `make up`; set `llm: gateway` in `config/archnfr.yaml` |
+| Roslyn | `dotnet build -c Release deploy/archnfr/roslyn` (.NET 8 SDK) and `roslyn: dotnet`, or `make archnfr-engines` and `roslyn: sandbox` |
+| Rendered diagram check | `npm install -g @mermaid-js/mermaid-cli` |
+
+### Change a rule
+Edit `config/archnfr/rules/<nfr>/<rule>.yaml`, raise its `version`, add a line to `tests/fixtures/archnfr/truth.yaml`, and
+run `uv run pytest tests/unit/archnfr`. Edit `config/archnfr/nfr_catalog.yaml` to replace `OWNER-TBD` with an agreed value.
+
 ## Office setup (real repositories, Jira, GitHub and models)
 1. Copy each `config/*.example.yaml` to the same name without `.example` (and
    `config/repos/payments-service.example.yaml` to one file per real repository). These real files are git-ignored.

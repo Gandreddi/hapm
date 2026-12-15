@@ -7,7 +7,9 @@ COPY pyproject.toml uv.lock ./
 COPY libs libs
 COPY services services
 COPY connectors connectors
-RUN uv sync --frozen --no-dev --all-packages
+# Optional parts, for example HAPM_UV_ARGS="--extra copilot" (ADR-0025).
+ARG HAPM_UV_ARGS=""
+RUN uv sync --frozen --no-dev --all-packages ${HAPM_UV_ARGS}
 COPY policies policies
 COPY schemas schemas
 COPY agents agents
