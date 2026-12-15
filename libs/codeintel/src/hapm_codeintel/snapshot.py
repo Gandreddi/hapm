@@ -32,7 +32,32 @@ TEXT_SUFFIXES = (
     ".sql",
     ".mod",
     ".xml",
+    # .NET (Core and Framework), infrastructure and contracts: needed by the architecture and NFR extractors.
+    ".csproj",
+    ".vbproj",
+    ".sln",
+    ".slnx",
+    ".props",
+    ".targets",
+    ".config",
+    ".cshtml",
+    ".razor",
+    ".asmx",
+    ".svc",
+    ".proto",
+    ".graphql",
+    ".html",
+    ".tf",
+    ".tfvars",
+    ".bicep",
+    ".tpl",
 )
+TEXT_NAMES = ("Dockerfile", "CODEOWNERS", "Jenkinsfile", "Makefile", "Procfile")
+
+
+def is_text(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    return path.endswith(TEXT_SUFFIXES) or name in TEXT_NAMES or name.startswith("Dockerfile.")
 
 
 def looks_secret(text: str) -> bool:
@@ -64,7 +89,7 @@ class Snapshot:
         for path, text in sorted(files.items()):
             if is_excluded(path, excluded):
                 skipped[path] = "excluded"
-            elif not path.endswith(TEXT_SUFFIXES):
+            elif not is_text(path):
                 skipped[path] = "not text"
             elif len(text.encode("utf-8")) > max_bytes:
                 skipped[path] = "too large"

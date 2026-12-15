@@ -136,7 +136,8 @@ def create_app(
         refused = await guarded(ctx, "llm.chat", body.model)
         if refused:
             return refused
-        messages = [m.model_dump() for m in body.messages]
+        # Redact before the provider call, so a secret never leaves the gateway (ADR-0024).
+        messages = [{**m.model_dump(), "content": redact(m.content)} for m in body.messages]
         options: dict[str, Any] = {"fake_delay_seconds": x_hapm_fake_delay or 0}
         if body.response_format:
             options["response_format"] = body.response_format
@@ -155,7 +156,7 @@ def create_app(
             cost_usd=cost(routed.model, result.prompt_tokens, result.completion_tokens),
             latency_ms=round(routed.latency_ms, 2),
             status="ok",
-            request={"messages": [{"role": m["role"], "content": redact(m["content"])} for m in messages]},
+            request={"messages": [{"role": m["role"], "content": m["content"]} for m in messages]},
             response={"content": redact(result.content), "attempts": routed.attempts},
         )
         await finish(ctx, "llm.chat", usage)
@@ -190,6 +191,7 @@ def create_app(
     ) -> dict[str, Any] | JSONResponse:
         ctx = caller(x_hapm_agent_id, x_hapm_team_id, x_hapm_run_id, x_hapm_task_id)
         inputs = [body.input] if isinstance(body.input, str) else body.input
+        inputs = [redact(i) for i in inputs]
         if not inputs or len(inputs) > 256 or any(len(i) > 100_000 for i in inputs):
             raise HTTPException(422, "input must hold 1-256 strings of at most 100000 characters")
         refused = await guarded(ctx, "llm.embed", body.model)
@@ -209,7 +211,7 @@ def create_app(
             cost_usd=cost(routed.model, result.prompt_tokens, 0),
             latency_ms=round(routed.latency_ms, 2),
             status="ok",
-            request={"inputs": [redact(i) for i in inputs]},
+            request={"inputs": inputs},
             response={"count": len(result.vectors)},
         )
         await finish(ctx, "llm.embed", usage)

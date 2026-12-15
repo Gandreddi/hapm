@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 
-from hapm_codeintel import looks_secret, unified_diff
+from hapm_codeintel import contains_secret, looks_secret, unified_diff
 from hapm_config import SandboxConfig
 
 
@@ -35,9 +35,11 @@ def check_change(before: dict[str, str], edits: dict[str, str | None], cfg: Sand
             blocked.append(f"{path} is in a denied path")
         old = before.get(path, "")
         diffs.append(unified_diff(path, old, new or ""))
-        if new is not None and looks_secret(
-            "\n".join(line for line in (new or "").splitlines() if line not in old.splitlines())
-        ):
+        added = "\n".join(line for line in (new or "").splitlines() if line not in old.splitlines())
+        # The gateway redacts prompts, so a model rewriting a whole file can echo the placeholder back.
+        if "[REDACTED:" in added:
+            blocked.append(f"{path} would replace a real value with a redaction placeholder")
+        if new is not None and (looks_secret(added) or contains_secret(added)):
             blocked.append(f"{path} adds something that looks like a secret")
         if _is_test(path):
             if new is None:

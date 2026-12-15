@@ -3,6 +3,7 @@ name = "hapm-gateway"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "hapm-codeintel",
   "hapm-core",
   "hapm-config",
   "hapm-telemetry",
@@ -14,6 +15,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
+hapm-codeintel = { workspace = true }
 hapm-core = { workspace = true }
 hapm-config = { workspace = true }
 hapm-telemetry = { workspace = true }
