@@ -1,0 +1,38 @@
+# ArchAgent and NFR Agent. Copy to config/archnfr.yaml (git-ignored) and replace the dummy values.
+# As committed, this file runs on ten dummy repositories with made-up runtime numbers.
+
+# All output goes here: facts, documents, reports, tickets. It holds company information; keep it out of Git.
+workspace: workspace
+
+repos_file: config/repos.example.txt            # real list: config/repos.txt
+service_catalog: config/service_catalog.yaml    # drafted to workspace/service_catalog.draft.yaml; confirm and copy
+
+# Add consistency, then scalability, only after the stage before passes its gate.
+enabled_nfrs: [stability]
+
+# "gateway" sends rule hits (redacted code excerpts) through the HAPM gateway to the models in
+# config/providers.yaml. It needs the office data approval there (data_approval).
+llm: "off"
+review_alias: smart
+summary_alias: fast
+max_reviews: 30
+max_drafts: 20
+jira_project: PAY      # issues are created only by the nfr agent, after a person approves them
+
+roslyn: "off"          # dotnet: local .NET SDK. sandbox: the HAPM sandbox image (docs/runbook.md)
+
+# "<service> <METHOD> <route>" as shown in workspace/reports/nfr/stability/summary.md.
+critical_journeys: ["order-service POST /api/orders"]
+fallback_owner: ""
+
+elk:
+  backend: fixture     # off | fixture | elasticsearch
+  path: tests/fixtures/archnfr/elk.json
+  # backend: elasticsearch
+  # endpoint_ref: env:ELK_ENDPOINT              # https only
+  # api_key_ref: env:ELK_API_KEY                # read-only key limited to the index below
+  # index: "app-logs-*"
+  lookback_days: 14
+  # fields: { service: service.name, target: destination.service.name, status: http.response.status_code }
+
+gates: { precision: 0.70, owner_rating: 4.0, evidence_coverage: 0.80, min_reviewed: 10 }

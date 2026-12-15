@@ -1,8 +1,8 @@
 .PHONY: up down clean ps logs lint typecheck test check integration coverage e2e portal-check demo verify all \
-	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines
+	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines archnfr-engines archnfr-demo
 
 PY = uv run python
-LIBS = libs/telemetry/src libs/events/src libs/policy/src libs/core/src libs/memory/src libs/mcp_client/src \
+LIBS = libs/archnfr/src libs/telemetry/src libs/events/src libs/policy/src libs/core/src libs/memory/src libs/mcp_client/src \
 	libs/config/src libs/codeintel/src libs/sentinel/src
 LIB_COV = --cov=hapm_telemetry --cov=hapm_events --cov=hapm_policy --cov=hapm_core --cov=hapm_memory --cov=hapm_mcp_client \
 	--cov=hapm_config --cov=hapm_codeintel --cov=hapm_sentinel
@@ -57,6 +57,10 @@ pilot-report:
 	$(PY) -m scripts.pilot report
 
 # Sentinel context agent (Phase 2). Offline: fixtures, recorded engine outputs, Fake provider.
+archnfr-engines:
+	docker build -t hapm-archnfr-roslyn:1 deploy/archnfr/roslyn
+archnfr-demo:
+	uv run archnfr run
 sentinel-engines:
 	docker build -t hapm-sentinel-graphify:0.9.115 -f deploy/sentinel/graphify.Dockerfile deploy/sentinel
 	docker build -t hapm-sentinel-scip:0.5.2 -f deploy/sentinel/scip.Dockerfile deploy/sentinel

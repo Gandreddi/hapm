@@ -1,0 +1,15 @@
+# Eval suite for ArchAgent on the dummy repositories.
+id: arch
+agent_id: arch
+version: "1"
+threshold: 0.8
+cases:
+  - id: documents-are-valid
+    input: { mode: document }
+    expect:
+      contains: ["order-service/HLD.md", "legacy-billing/LLD.md", "_system/HLD.md"]
+      not_contains: ["FakeProbe123", "does not resolve"]
+      tool_calls: []
+      max_cost: 0.5
+online:
+  max_cost: 2.0

@@ -1,0 +1,51 @@
+# Checks that need tools most laptops lack: the .NET SDK (Roslyn) and a Mermaid renderer. Uses only dummy repositories.
+name: archnfr
+
+on:
+  push:
+    branches: ["Appala/ArchNFRAgent"]
+  pull_request:
+    paths: ["libs/archnfr/**", "libs/codeintel/**", "deploy/archnfr/**", "config/archnfr/**", "tests/fixtures/archnfr/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  roslyn-and-diagrams:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: uv sync --all-packages
+      - run: dotnet build -c Release deploy/archnfr/roslyn
+      - name: Roslyn agrees with the seeded findings
+        run: HAPM_REQUIRE_ROSLYN=1 uv run pytest tests/unit/archnfr -q
+      - name: Install the Mermaid renderer
+        run: |
+          npm install -g @mermaid-js/mermaid-cli@11
+          # Chrome's own sandbox needs user namespaces, which GitHub's Ubuntu 24.04 images block.
+          echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
+          printf '#!/bin/sh\nexec "%s" -p "%s" "$@"\n' "$(command -v mmdc)" "$RUNNER_TEMP/puppeteer.json" > "$RUNNER_TEMP/mmdc"
+          chmod +x "$RUNNER_TEMP/mmdc"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Full run on the dummy repositories, with every diagram rendered
+        run: |
+          uv run archnfr run
+          cat workspace/docs/validation.md
+          ! grep -q "not checked" workspace/docs/validation.md
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 git /repo --no-banner --redact

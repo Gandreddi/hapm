@@ -92,7 +92,9 @@ class ElkClient:
                         "aggs": {
                             "requests": {"filter": {"exists": {"field": f.status}}},
                             "errors": {"filter": {"range": {f.status: {"gte": 500}}}},
-                            "timeouts": {"filter": {"query_string": {"default_field": f.message, "query": cfg.timeout_query}}},
+                            "timeouts": {
+                                "filter": {"query_string": {"default_field": f.message, "query": cfg.timeout_query}}
+                            },
                             "p95": {"percentiles": {"field": f.duration_ms, "percents": [95]}},
                             "targets": {"terms": {"field": f.target, "size": 50}},
                             "methods": {

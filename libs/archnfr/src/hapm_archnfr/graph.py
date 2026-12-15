@@ -65,7 +65,9 @@ class RequestPath:
 def draft_catalog(facts: dict[str, list[Fact]]) -> list[Service]:
     """Service name and host drafts. Owners come only from CODEOWNERS; everything else is OWNER-TBD."""
     out = []
-    hosts_seen = {f.attrs["host"]: f for rows in facts.values() for f in rows if f.edge == "calls_http" and f.attrs["host"]}
+    hosts_seen = {
+        f.attrs["host"]: f for rows in facts.values() for f in rows if f.edge == "calls_http" and f.attrs["host"]
+    }
     for repo, rows in sorted(facts.items()):
         owner = next((f.to for f in rows if f.edge == "owned_by"), OWNER_TBD)
         hosts = [repo] if repo in hosts_seen else []

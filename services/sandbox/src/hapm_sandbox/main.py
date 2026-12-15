@@ -18,6 +18,7 @@ class SandboxSettings(CoreSettings):
         "python:3.12.15-slim-trixie",
         "hapm-sentinel-graphify:0.9.115",  # Sentinel engines (ADR-0021), built from deploy/sentinel
         "hapm-sentinel-scip:0.5.2",
+        "hapm-archnfr-roslyn:1",  # Roslyn second opinion (ADR-0026), built from deploy/archnfr/roslyn
     ]
 
 

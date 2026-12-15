@@ -25,3 +25,9 @@ config/repos/*.yaml
 !config/ontology.yaml
 # Generated Sentinel outputs (verify, perf and pilot reports, review sample, graph export).
 docs/sentinel/
+
+# ArchAgent and NFR Agent output holds company information. Never commit it.
+/workspace/
+config/repos.txt
+deploy/archnfr/roslyn/bin/
+deploy/archnfr/roslyn/obj/

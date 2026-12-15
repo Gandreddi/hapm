@@ -55,17 +55,17 @@ def inventory(code: RepoCode, src: Source) -> Iterator[Row]:
     for path, text in code.files.items():
         name = path.rsplit("/", 1)[-1]
         if name.endswith((".csproj", ".vbproj")):
-            for m in re.finditer(r"<(TargetFrameworks?|TargetFrameworkVersion)>([^<]+)<", text):
-                legacy = m.group(1) == "TargetFrameworkVersion"
-                framework = f".NET Framework {m.group(2).lstrip('v')}" if legacy else m.group(2)
-                yield repo, "targets", framework, path, _line(text, m.group(0)), {"legacy": legacy}
+            for x in re.finditer(r"<(TargetFrameworks?|TargetFrameworkVersion)>([^<]+)<", text):
+                legacy = x.group(1) == "TargetFrameworkVersion"
+                framework = f".NET Framework {x.group(2).lstrip('v')}" if legacy else x.group(2)
+                yield repo, "targets", framework, path, _line(text, x.group(0)), {"legacy": legacy}
             sdk = re.search(r'<Project\s+Sdk="([^"]+)"', text)
             if sdk:
                 yield repo, "project_sdk", sdk.group(1), path, _line(text, sdk.group(0)), {}
         elif name.endswith((".sln", ".slnx")):
-            for m in re.finditer(r'"([^"]+\.(?:cs|vb)proj)"', text):
-                project = m.group(1).replace("\\", "/")
-                yield repo, "solution_contains", project, path, _line(text, m.group(1)), {}
+            for x in re.finditer(r'"([^"]+\.(?:cs|vb)proj)"', text):
+                project = x.group(1).replace("\\", "/")
+                yield repo, "solution_contains", project, path, _line(text, x.group(1)), {}
         elif name.startswith("Dockerfile"):
             for i, line in enumerate(text.splitlines(), 1):
                 m2 = re.match(r"\s*(FROM|EXPOSE|ENTRYPOINT|CMD)\s+(.+)", line)
@@ -272,7 +272,9 @@ def infrastructure(code: RepoCode, src: Source) -> Iterator[Row]:
             for service, body in services.items():
                 attrs = {"image": (body or {}).get("image", ""), "kind": "compose", "readiness": None}
                 yield code.name, "runs_container", f"service:{service}", path, _line(text, f"{service}:"), attrs
-        elif re.search(r"(^|/)(\.github/workflows/.+\.ya?ml|azure-pipelines.*\.yml|Jenkinsfile|\.gitlab-ci\.yml)$", path):
+        elif re.search(
+            r"(^|/)(\.github/workflows/.+\.ya?ml|azure-pipelines.*\.yml|Jenkinsfile|\.gitlab-ci\.yml)$", path
+        ):
             yield code.name, "built_by", path, path, 1, {}
 
 

@@ -172,6 +172,7 @@ class Gates(Strict):
     precision: float = Field(default=0.70, gt=0, le=1)
     owner_rating: float = Field(default=4.0, ge=1, le=5)
     evidence_coverage: float = Field(default=0.80, gt=0, le=1)
+    min_reviewed: int = Field(default=10, ge=1)  # fewer decisions are too few to judge a stage
 
 
 class Settings(Strict):
@@ -180,14 +181,14 @@ class Settings(Strict):
     workspace: str = "workspace"
     repos_file: str = "config/repos.txt"
     service_catalog: str = "config/service_catalog.yaml"
-    enabled_nfrs: list[Nfr] = Field(default_factory=lambda: ["stability"])
+    enabled_nfrs: list[Nfr] = Field(default_factory=lambda: [NFRS[0]])
     llm: Literal["off", "gateway"] = "off"
     review_alias: str = "smart"
     summary_alias: str = "fast"
     max_reviews: int = Field(default=30, ge=0)  # findings sent to the model per run, highest risk first
+    jira_project: str = ""  # used only by the approval-gated nfr agent
     max_drafts: int = Field(default=20, ge=1, le=100)
     roslyn: Literal["off", "dotnet", "sandbox"] = "off"
-    graphify: Literal["off", "sandbox"] = "off"
     critical_journeys: list[str] = Field(default_factory=list)  # "order-service POST /api/orders"
     fallback_owner: str = ""
     elk: ElkConfig = Field(default_factory=ElkConfig)
@@ -199,19 +200,17 @@ class Settings(Strict):
 
     @property
     def out(self) -> Path:
-        return self.path(os.environ.get("HAPM_ARCHNFR_WORKSPACE") or self.workspace)
+        return self.path(self.workspace)
 
 
 def load_settings(path: Path | None = None) -> Settings:
     for candidate in [path] if path else [config_dir() / "archnfr.yaml", config_dir() / "archnfr.example.yaml"]:
         if candidate and candidate.exists():
-            return Settings.model_validate(yaml.safe_load(candidate.read_text(encoding="utf-8")) or {})
-    return Settings()
-
-
-def with_example(path: Path) -> Path:
-    """config/x.yaml, or the committed config/x.example.yaml when the real file does not exist."""
-    return path if path.exists() else path.with_name(f"{path.stem}.example{path.suffix}")
+            data = yaml.safe_load(candidate.read_text(encoding="utf-8")) or {}
+            if workspace := os.environ.get("HAPM_ARCHNFR_WORKSPACE"):
+                data["workspace"] = workspace
+            return Settings.model_validate(data)
+    raise FileNotFoundError(f"no settings file: {path or config_dir() / 'archnfr.yaml'}")
 
 
 def rules_dir() -> Path:

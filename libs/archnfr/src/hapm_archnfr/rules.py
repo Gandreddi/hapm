@@ -89,7 +89,9 @@ class Context:
 
 def load_rules(folder: Path | None = None, nfrs: list[Nfr] | None = None) -> list[Rule]:
     folder = folder or rules_dir() / "rules"
-    rules = [Rule.model_validate(yaml.safe_load(p.read_text(encoding="utf-8"))) for p in sorted(folder.glob("*/*.yaml"))]
+    rules = [
+        Rule.model_validate(yaml.safe_load(p.read_text(encoding="utf-8"))) for p in sorted(folder.glob("*/*.yaml"))
+    ]
     ids = [r.id for r in rules]
     if len(ids) != len(set(ids)):
         raise ValueError("rule ids must be unique")
@@ -114,7 +116,9 @@ def _query_hits(rule: Rule, ctx: Context) -> list[Hit]:
                     ):
                         continue
                     fn = ctx.code.function_at(path, line_of(node))
-                    scope = fn.text if fn else text_of(ancestor(node, ("class_declaration", "class_definition")) or root)
+                    scope = (
+                        fn.text if fn else text_of(ancestor(node, ("class_declaration", "class_definition")) or root)
+                    )
                     if rule.require_scope and not re.search(rule.require_scope, scope):
                         continue
                     if rule.unless_scope and re.search(rule.unless_scope, scope):

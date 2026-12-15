@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-archnfr = "hapm_archnfr.cli:app"
+archnfr = "hapm_archnfr.cli:main"
 
 [tool.uv.sources]
 hapm-codeintel = { workspace = true }

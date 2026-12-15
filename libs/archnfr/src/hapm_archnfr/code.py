@@ -11,7 +11,7 @@ from hapm_codeintel import csharp
 from hapm_codeintel.csharp import Node, ancestor, end_of, line_of, text_of, walk
 from hapm_codeintel.snapshot import Snapshot
 from hapm_sentinel.facts import RepoFacts, repo_facts
-from hapm_sentinel.facts_cs import CsRepo, enclosing_symbol, endpoints_of
+from hapm_sentinel.facts_cs import CsRepo, enclosing_symbol, endpoints_of, receiver_type
 from tree_sitter import Language, Parser
 
 LANGUAGES = {
@@ -141,12 +141,10 @@ class RepoCode:
         for f in self.functions:
             if f.language != "csharp":
                 short[f.symbol.split(".")[-1]].add(f.symbol)
-        for path, f in self.cs.files.items():
-            eps = endpoints_of(path, f)
-            for cls, member in f.members():
+        for path, parsed in self.cs.files.items():
+            eps = endpoints_of(path, parsed)
+            for cls, member in parsed.members():
                 for call in member.calls:
-                    from hapm_sentinel.facts_cs import receiver_type
-
                     kind = receiver_type(member, call.receiver, cls) if call.receiver else member.cls
                     target = f"{self.cs.resolve_type(kind)}.{call.name}"
                     if target in self.by_symbol and target != member.symbol:

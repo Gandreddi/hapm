@@ -1,0 +1,12 @@
+# One repository per line: a clone URL, a local path, or <name> = <location>.
+# Copy to config/repos.txt (git-ignored) and replace these dummy repositories with the real ones.
+tests/fixtures/archnfr/repos/order-service
+tests/fixtures/archnfr/repos/payment-service
+tests/fixtures/archnfr/repos/stock-service
+tests/fixtures/archnfr/repos/pricing-ml
+tests/fixtures/archnfr/repos/notification-worker
+tests/fixtures/archnfr/repos/shipping-service
+tests/fixtures/archnfr/repos/legacy-billing
+tests/fixtures/archnfr/repos/customer-portal
+tests/fixtures/archnfr/repos/admin-dashboard
+tests/fixtures/archnfr/repos/platform-infra

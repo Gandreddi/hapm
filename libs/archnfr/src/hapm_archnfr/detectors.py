@@ -18,7 +18,9 @@ PY_VERBS = "(get|post|put|patch|delete|head|request)"
 PY_HTTP = re.compile(rf"^(requests|httpx)\.{PY_VERBS}$")
 PY_RETRY = re.compile(r"@\s*(\w+\.)*(retry|backoff|on_exception|stamina)\b|HTTPAdapter|Retrying\b|Retry\(")
 TS_HTTP = re.compile(r"^(?:this\.)?(\w+)\.(get|post|put|patch|delete|request)$")
-DEDUP = re.compile(r"idempot|dedup|already_?processed|processed_?(messages|events|ids)|message_?id|inbox|exactly.?once", re.I)
+DEDUP = re.compile(
+    r"idempot|dedup|already_?processed|processed_?(messages|events|ids)|message_?id|inbox|exactly.?once", re.I
+)
 COMPENSATE = re.compile(r"compensat|saga|rollback|refund|release_?reservation|cancel(reservation|payment|order)", re.I)
 LOOPS = ("for_statement", "foreach_statement", "while_statement", "do_statement", "for_in_statement")
 
@@ -87,7 +89,9 @@ def retry_without_backoff(ctx: Context) -> Iterator[Hit]:
                     yield Hit(file=path, line=call.line, symbol=member.symbol, symbols=users or [member.symbol])
 
 
-SWALLOW_OK = re.compile(r"\b(throw|raise)\b|log|warn|print|track|capture|report|\b5\d\d\b|unhealthy|not.?ready|unready", re.I)
+SWALLOW_OK = re.compile(
+    r"\b(throw|raise)\b|log|warn|print|track|capture|report|\b5\d\d\b|unhealthy|not.?ready|unready", re.I
+)
 
 
 def swallowed_exception(ctx: Context) -> Iterator[Hit]:
@@ -99,10 +103,9 @@ def swallowed_exception(ctx: Context) -> Iterator[Hit]:
             if node.type not in ("catch_clause", "except_clause"):
                 continue
             text = text_of(node)
-            head = (
-                re.match(r"catch\s*(?:\(\s*(?:System\.)?Exception\b\s*(\w+)?\s*\)\s*)?(?:when\b[^{]*)?\{", text)
-                or re.match(r"except(?:\s+\(?(?:Exception|BaseException)\b[^:]*?(?:\bas\s+(\w+))?)?\s*:", text)
-            )
+            head = re.match(
+                r"catch\s*(?:\(\s*(?:System\.)?Exception\b\s*(\w+)?\s*\)\s*)?(?:when\b[^{]*)?\{", text
+            ) or re.match(r"except(?:\s+\(?(?:Exception|BaseException)\b[^:]*?(?:\bas\s+(\w+))?)?\s*:", text)
             if not head:
                 continue
             body = text[head.end() :]
@@ -160,7 +163,8 @@ def browser_http_without_timeout(ctx: Context) -> Iterator[Hit]:
         source = ctx.code.files[path]
         angular = "@angular/common/http" in source
         axios_clients = {
-            m.group(1): m.group(2) for m in re.finditer(r"(\w+)\s*=\s*axios\.create\((.*?)\)\s*;?\s*$", source, re.S | re.M)
+            m.group(1): m.group(2)
+            for m in re.finditer(r"(\w+)\s*=\s*axios\.create\((.*?)\)\s*;?\s*$", source, re.S | re.M)
         }
         for node in walk(root):
             if node.type != "call_expression":

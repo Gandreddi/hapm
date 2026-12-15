@@ -1,0 +1,106 @@
+# NFR catalog. Owners edit this file: the agent drafts requirements, it never sets a number.
+# To agree a value, add it under the requirement, for example:
+#   agreed:
+#     order-service: { value: "2000 ms", agreed_by: "Payments team", on: "2026-12-15" }
+# Until then every report shows OWNER-TBD. A value measured in ELK is shown as "observed, not agreed".
+version: 1
+nfrs:
+  stability:
+    owner: OWNER-TBD
+    detectability: High
+    runtime_signals: [error rate, timeout count, p95 latency]
+    tactics: [timeouts, retries with backoff and jitter, circuit breakers, bulkheads, health checks, visible failures]
+    requirements:
+      - id: NFR-STAB-01
+        name: Bounded waiting
+        ears: IF a downstream service does not answer within {limit}, THEN THE {service} SHALL stop waiting and return a fallback or an explicit error.
+        metric: time until the caller gets an answer when a dependency hangs
+        limit_unit: ms
+        observed: p95_ms
+      - id: NFR-STAB-02
+        name: Safe retries
+        ears: IF an idempotent downstream call fails with a transient error, THEN THE {service} SHALL retry it at most {limit} with exponential backoff and jitter.
+        metric: retries per failed call
+        limit_unit: times
+      - id: NFR-STAB-03
+        name: Failure isolation
+        ears: WHILE a downstream service fails for more than {limit} of calls, THE {service} SHALL stop calling it and return a fallback.
+        metric: failure rate that opens the circuit
+        limit_unit: percent
+      - id: NFR-STAB-04
+        name: Visible failures
+        ears: IF an operation fails, THEN THE {service} SHALL record the error with its correlation id and SHALL NOT report success to the caller.
+        metric: failed operations without a log record
+      - id: NFR-STAB-05
+        name: Health reporting
+        ears: WHILE the {service} cannot serve requests, THE {service} SHALL report not ready on its health endpoint within {limit}.
+        metric: time from failure to not ready
+        limit_unit: s
+      - id: NFR-STAB-06
+        name: Bounded backlog
+        ears: WHILE messages arrive faster than they are processed, THE {service} SHALL hold at most {limit} in memory and move a message that keeps failing to a dead-letter queue.
+        metric: messages held in memory
+        limit_unit: messages
+  consistency:
+    owner: OWNER-TBD
+    detectability: Medium, needs cross-service data flow and a person to review
+    runtime_signals: [duplicate message ids, reconciliation differences]
+    tactics: [transactions, outbox, idempotency keys, optimistic concurrency, sagas]
+    requirements:
+      - id: NFR-CONS-01
+        name: Atomic updates
+        ears: WHEN one operation changes several records, THE {service} SHALL save all changes or none.
+        metric: partially saved operations
+      - id: NFR-CONS-02
+        name: No lost events
+        ears: WHEN the {service} commits a change that other services need, THE {service} SHALL publish the event even if it stops right after the commit.
+        metric: committed changes without an event
+      - id: NFR-CONS-03
+        name: Idempotent consumers
+        ears: WHEN an event is processed more than once, THE {service} SHALL apply its effect exactly once.
+        metric: duplicate effects
+      - id: NFR-CONS-04
+        name: Idempotent requests
+        ears: WHEN a client repeats a request with the same idempotency key, THE {service} SHALL return the first result and SHALL NOT repeat the effect.
+        metric: duplicate effects
+      - id: NFR-CONS-05
+        name: No lost updates
+        ears: WHEN two requests change the same record at the same time, THE {service} SHALL apply both changes or reject one explicitly.
+        metric: lost updates
+      - id: NFR-CONS-06
+        name: Cross-service compensation
+        ears: IF a step of an operation that spans services fails, THEN THE {service} SHALL undo the completed steps within {limit}.
+        metric: time until services agree again
+        limit_unit: s
+  scalability:
+    owner: OWNER-TBD
+    detectability: Low to medium, code shows anti-patterns only; capacity needs metrics and load tests
+    runtime_signals: [p95 latency against load, request volume]
+    tactics: [paging, batching, connection pools, caching, autoscaling, stateless instances]
+    requirements:
+      - id: NFR-SCAL-01
+        name: Bounded results
+        ears: WHEN a client asks for a list, THE {service} SHALL return at most {limit} per page.
+        metric: page size
+        limit_unit: items
+      - id: NFR-SCAL-02
+        name: Latency under load
+        ears: WHILE load is at the agreed peak, THE {service} SHALL keep p95 latency under {limit}.
+        metric: p95 latency at peak load
+        limit_unit: ms
+        observed: p95_ms
+      - id: NFR-SCAL-03
+        name: Connection capacity
+        ears: WHILE {limit} run at the same time, THE {service} SHALL obtain a database connection without waiting.
+        metric: concurrent requests
+        limit_unit: requests
+        observed: requests
+      - id: NFR-SCAL-04
+        name: Elastic capacity
+        ears: WHEN load rises above {limit} of capacity, THE {service} SHALL add instances automatically.
+        metric: load that triggers scaling
+        limit_unit: percent
+      - id: NFR-SCAL-05
+        name: Stateless instances
+        ears: WHEN a user's next request reaches another instance, THE {service} SHALL serve it with the same state.
+        metric: state lost between instances

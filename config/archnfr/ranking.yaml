@@ -1,0 +1,17 @@
+# risk = severity x path_criticality x runtime_signal
+# These weights only order the list; they are not service targets. Change them after the first triage round.
+version: 1
+severity: { high: 3, medium: 2, low: 1 }
+# Most critical first.
+path_criticality:
+  critical: 3       # listed in critical_journeys (config/archnfr.yaml)
+  high-traffic: 2.5 # among the busiest fifth of entry points in ELK
+  on_path: 1.5      # reachable from an API or a message, criticality not confirmed
+  off_path: 1
+runtime_signal:
+  failing: 2
+  elevated: 1.5
+  healthy: 1.2      # seen in ELK; a finding without runtime evidence ranks below it
+  static_only: 1
+elevated: { error_rate: 0.01, timeouts_per_10k: 1 }
+failing: { error_rate: 0.05, timeouts_per_10k: 20 }

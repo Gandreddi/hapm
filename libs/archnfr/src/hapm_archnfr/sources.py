@@ -62,7 +62,8 @@ def read_repos_file(path: Path) -> list[RepoRef]:
 
 def _git(folder: Path, *args: str) -> bytes:
     # Fixed read-only subcommands; safe.directory is limited to this one call.
-    cmd = ["git", "-c", f"safe.directory={folder.as_posix()}", "-C", str(folder), *args]
+    # autocrlf off: on Windows `git archive` would otherwise rewrite line endings.
+    cmd = ["git", "-c", "core.autocrlf=false", "-c", f"safe.directory={folder.as_posix()}", "-C", str(folder), *args]
     return subprocess.run(cmd, check=True, capture_output=True, timeout=600).stdout  # noqa: S603
 
 
