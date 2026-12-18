@@ -46,7 +46,8 @@ class World:
         return {r: s.snapshot.sha for r, s in self.sources.items()}
 
 
-def build_world(settings: Settings, log: RunLog, only: list[str] | None = None) -> World:
+def build_world(settings: Settings, log: RunLog, only: list[str] | None = None, save: bool = True) -> World:
+    """`save=False` leaves the system graph and draft catalog of the last `archnfr` run untouched."""
     out = settings.out
     refs = read_repos_file(settings.path(settings.repos_file))
     if only:
@@ -83,9 +84,10 @@ def build_world(settings: Settings, log: RunLog, only: list[str] | None = None) 
         listed, confirmed = load_catalog(catalog)
         names = {s.repo for s in listed}
         services = [s for s in listed if s.repo in facts] + [s for s in services if s.repo not in names]
-    save_catalog(out / "service_catalog.draft.yaml", services, confirmed)
     graph = SystemGraph(facts, services)
-    write_text(out / "facts" / "_system" / "graph.json", json.dumps(graph.as_dict(), indent=1, ensure_ascii=False))
+    if save:
+        save_catalog(out / "service_catalog.draft.yaml", services, confirmed)
+        write_text(out / "facts" / "_system" / "graph.json", json.dumps(graph.as_dict(), indent=1, ensure_ascii=False))
     paths = graph.paths(settings.critical_journeys, runtime.traffic)
     return World(settings, log, sources, codes, facts, graph, paths, runtime, confirmed, failures)
 

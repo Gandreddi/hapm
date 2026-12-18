@@ -1,0 +1,40 @@
+# Epic agent (ContextAgent, plan, fan-out). Copy to config/epic.yaml (git-ignored) and replace the dummy values.
+# As committed, this file runs on three dummy repositories with made-up runtime numbers.
+
+workspace: workspace                        # git-ignored: epics, packs, reports and traceability go here
+repos_file: config/epic_repos.example.txt   # real list: config/epic_repos.txt
+service_catalog: config/service_catalog.yaml
+
+# Later files replace concepts with the same id. Remove the fixture file for real repositories.
+vocabulary: [vocab/concepts.yaml, tests/fixtures/epic/concepts.yaml]
+embeddings: "off"       # gateway: also match words by meaning (needs a real embedding model to be useful)
+similarity: 0.80        # <<confirm>> lowest similarity for a match by meaning
+
+llm: "off"              # gateway: a model may confirm or reject places; it cannot add any. Needs data_approval
+review_alias: smart
+max_reviews: 30
+
+min_confidence: 0.5     # <<confirm>> places below this become open questions
+max_child_tasks: 20     # <<confirm>>
+max_draft_prs: 20       # <<confirm>> per epic, rework included
+max_parallel: 4         # <<confirm>> DevAgent runs at the same time
+max_pack_kb: 8
+
+# Risk tiers DevAgent may work on. Start with low; add others only after the owners agree.
+enabled_tiers: [low]
+
+# Roles or user names from SSO. <<replace>> before real use.
+approvers:
+  product_owner: [approver, admin]   # approves the requirements
+  tech_lead: [approver, admin]       # approves the plan
+  architect: [approver, admin]       # approves high-risk tasks
+
+# Reviewers requested on the pull request. `code_owner` comes from CODEOWNERS.
+reviewers:
+  low: []                            # one person: whoever approves the diff in HAPM
+  medium: [code_owner]
+  high: [code_owner]                 # add the architects' GitHub names or @org/team
+
+jira_project: PAY                    # umbrella issue, created after the plan is approved
+critical_journeys: ["shop-orders POST /orders"]
+elk: { backend: fixture, path: tests/fixtures/epic/elk.json }

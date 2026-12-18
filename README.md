@@ -17,6 +17,7 @@ Then open http://127.0.0.1:3000 and sign in as `viewer` / `viewer-dev` (dev-only
 
 - [docs/runbook.md](docs/runbook.md): prerequisites, commands, endpoints, troubleshooting
 - [docs/architecture.md](docs/architecture.md): components, run sequence, states, data model
+- [docs/context_agent_design.md](docs/context_agent_design.md): epic agent, from one sentence to draft pull requests in several repositories
 - [docs/HLD.md](docs/HLD.md) and [docs/LLD.md](docs/LLD.md): ArchAgent and NFR Agent, high-level and low-level design
 - [docs/Governed-Autonomy-Framework-V2.docx](docs/Governed-Autonomy-Framework-V2.docx): research paper, Governed Autonomy framework
 - [docs/adr/](docs/adr/): decisions

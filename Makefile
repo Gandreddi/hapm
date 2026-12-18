@@ -1,9 +1,9 @@
 .PHONY: up down clean ps logs lint typecheck test check integration coverage e2e portal-check demo verify all \
-	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines archnfr-engines archnfr-demo archnfr-agents
+	dev-demo dev-verify config-check pilot pilot-report sentinel-demo sentinel-verify sentinel-engines archnfr-engines archnfr-demo archnfr-agents epic-demo epic-replay
 
 PY = uv run python
 LIBS = libs/archnfr/src libs/telemetry/src libs/events/src libs/policy/src libs/core/src libs/memory/src libs/mcp_client/src \
-	libs/config/src libs/codeintel/src libs/sentinel/src
+	libs/config/src libs/codeintel/src libs/sentinel/src libs/epic/src
 LIB_COV = --cov=hapm_telemetry --cov=hapm_events --cov=hapm_policy --cov=hapm_core --cov=hapm_memory --cov=hapm_mcp_client \
 	--cov=hapm_config --cov=hapm_codeintel --cov=hapm_sentinel
 
@@ -63,6 +63,10 @@ archnfr-demo:
 	uv run archnfr run
 archnfr-agents:
 	$(PY) -m scripts.archnfr_demo
+epic-demo:
+	$(PY) -m scripts.epic_demo
+epic-replay:
+	uv run epic replay
 sentinel-engines:
 	docker build -t hapm-sentinel-graphify:0.9.115 -f deploy/sentinel/graphify.Dockerfile deploy/sentinel
 	docker build -t hapm-sentinel-scip:0.5.2 -f deploy/sentinel/scip.Dockerfile deploy/sentinel

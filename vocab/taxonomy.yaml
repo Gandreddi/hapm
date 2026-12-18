@@ -1,0 +1,10 @@
+# Broader and narrower groups, at most three levels counting the concept itself.
+# Everything below QUALITY describes how well something works; everything else is business language.
+- { id: QUALITY, prefLabel: quality }
+- { id: STABILITY, prefLabel: stability, broader: QUALITY }
+- { id: CONSISTENCY, prefLabel: consistency, broader: QUALITY }
+- { id: SCALABILITY, prefLabel: scalability, broader: QUALITY }
+- { id: BUSINESS, prefLabel: business capability }
+- { id: ORDERING, prefLabel: ordering, broader: BUSINESS }
+- { id: FULFILMENT, prefLabel: fulfilment, broader: BUSINESS }
+- { id: PAYING, prefLabel: paying, broader: BUSINESS }

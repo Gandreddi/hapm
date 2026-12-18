@@ -1,0 +1,63 @@
+# Words the epic agent understands. Owners edit this file; nobody else's change counts.
+#
+# A concept is used only when its status is `active`. To approve one after checking it:
+#   uv run epic vocab approve STAB-TIMEOUT --by "Your name"
+# Candidates from your code and tickets: uv run epic vocab propose (writes workspace/vocab_candidates.yaml).
+#
+# altLabels: requirements = words in epics and tickets, code = names in code, routes, topics and settings,
+# logs = words in log lines, rules = NFR rules that find this quality problem.
+- id: STAB-TIMEOUT
+  prefLabel: timeout
+  definition: The longest time a service waits for another one before it gives up.
+  altLabels:
+    requirements: [time out, times out, timeouts, hangs, hanging, waits forever, does not answer]
+    code: [timeout]
+    logs: [timed out, TaskCanceledException, ReadTimeout]
+    rules: [STAB-NET-001, STAB-PY-001, STAB-PY-005, STAB-TS-001]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-01
+  owner: OWNER-TBD
+  status: draft
+- id: STAB-RETRY
+  prefLabel: retry
+  definition: Repeating a failed call a limited number of times, with growing pauses.
+  altLabels:
+    requirements: [retries, try again, retry policy]
+    code: [retry]
+    logs: [retrying]
+    rules: [STAB-NET-002, STAB-NET-003, STAB-NET-004, STAB-PY-002]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-02
+  owner: OWNER-TBD
+  status: draft
+- id: STAB-BREAKER
+  prefLabel: circuit breaker
+  definition: Stop calling a service that keeps failing, and use a fallback.
+  altLabels:
+    requirements: [failure isolation, stop calling]
+    code: [circuit breaker, CircuitBreaker]
+    rules: [STAB-NET-005]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-03
+  owner: OWNER-TBD
+  status: draft
+- id: STAB-VISIBLE
+  prefLabel: visible failure
+  definition: Every failed operation is recorded and never reported as a success.
+  altLabels:
+    requirements: [logs, logging, silent failure, swallowed error, nobody sees]
+    code: []
+    rules: [STAB-NET-006, STAB-PY-003, STAB-TS-002]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-04
+  owner: OWNER-TBD
+  status: draft
+- id: ORD-SUBMIT
+  prefLabel: order submission
+  definition: The action that turns a cart into an order.
+  altLabels:
+    requirements: [checkout, place order, placing an order]
+    code: [PlaceOrder, OrderSubmit]
+  broader: ORDERING
+  owner: OWNER-TBD
+  status: draft

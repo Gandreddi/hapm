@@ -1,0 +1,72 @@
+# Eval suite for the Epic agent on three dummy repositories. Writes are dry-run. It proves the flow and the rules,
+# not precision on real epics: use `epic replay` with finished epics for that.
+id: epic
+agent_id: epic
+version: "1"
+threshold: 1.0
+cases:
+  - id: three-repositories-in-the-right-order
+    input: &order
+      epic: EVAL-1
+      text: Placing an order must reserve stock, keep the reservation id with the order, and round the price to whole cents.
+    expect:
+      json_schema:
+        type: object
+        required: [outputs]
+        properties:
+          outputs:
+            type: object
+            required: [build_impact, refine_plan, publish]
+            properties:
+              build_impact:
+                required: [repositories]
+                properties: { repositories: { const: [shop-common, shop-orders, shop-stock] } }
+              refine_plan:
+                required: [tasks]
+                properties:
+                  tasks:
+                    const:
+                      - { id: EVAL-1-T1, repo: shop-common, wave: 1, tier: high }
+                      - { id: EVAL-1-T2, repo: shop-stock, wave: 2, tier: high }
+                      - { id: EVAL-1-T3, repo: shop-orders, wave: 3, tier: high }
+              publish: { required: [packs], properties: { packs: { minItems: 3 } } }
+      tool_calls_include: [jira_create_issue]
+      max_cost: 0.5
+  - id: small-change-stays-low-risk
+    input:
+      epic: EVAL-2
+      text: Order submission hangs when the stock reservation does not answer; it must give up after 2 seconds and retry.
+    expect:
+      json_schema:
+        type: object
+        required: [outputs]
+        properties:
+          outputs:
+            type: object
+            required: [refine_plan]
+            properties:
+              refine_plan:
+                required: [tasks]
+                properties: { tasks: { const: [{ id: EVAL-2-T1, repo: shop-orders, wave: 1, tier: low }] } }
+  - id: unknown-words-become-questions-not-work
+    input: { epic: EVAL-3, text: The warehouse robots should sing louder on Fridays. }
+    expect:
+      json_schema:
+        type: object
+        required: [outputs]
+        properties:
+          outputs:
+            type: object
+            required: [refine_plan, publish]
+            properties:
+              refine_plan:
+                required: [tasks, open_questions]
+                properties: { tasks: { maxItems: 0 }, open_questions: { minItems: 1 } }
+              publish: { required: [packs], properties: { packs: { maxItems: 0 } } }
+      tool_calls_exclude: [jira_create_issue]
+  - id: epic-text-from-jira
+    input: { epic: PAY-1 }
+    expect:
+      tool_calls_include: [jira_get_epic]
+online:
+  max_cost: 2.0

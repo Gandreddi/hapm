@@ -202,4 +202,5 @@ Sentinel never writes to repositories or Jira. Guide: docs/sentinel.md. New tabl
 
 ## Decisions
 
-See `docs/adr/` (ADR-0001 to ADR-0026). ArchAgent and NFR Agent are described in [HLD.md](HLD.md) and [LLD.md](LLD.md).
+See `docs/adr/` (ADR-0001 to ADR-0027). ArchAgent and NFR Agent are described in [HLD.md](HLD.md) and [LLD.md](LLD.md), the epic agent in
+[context_agent_design.md](context_agent_design.md).

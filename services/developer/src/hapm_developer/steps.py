@@ -30,6 +30,7 @@ from hapm_core.settings import REPO_ROOT
 from hapm_memory import GatewayEmbedder
 from sqlalchemy import text
 
+from hapm_developer import epic_pack
 from hapm_developer.guardrails import check_change
 
 REVIEW_SYSTEM = (
@@ -222,6 +223,8 @@ def _match_issue(issue: dict[str, Any], findings: list[Finding]) -> Finding | No
 
 
 def intake(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
+    if epic_pack.active(state):
+        return epic_pack.intake(pctx, state)
     inp = state["input"]
     mode = str(inp.get("mode", "repo_scan"))
     if mode not in ("repo_scan", "jira_intake"):
@@ -300,6 +303,8 @@ def _approvers(repo: RepoConfig, gate: str) -> list[str]:
 
 def gate_request(pctx: Any, state: dict[str, Any]) -> dict[str, Any] | None:
     """One function for all three gates; config 'gate' says which."""
+    if epic_pack.active(state):
+        return epic_pack.gate_request(pctx, state)
     from hapm_orchestrator.agents import Autonomy
 
     if pctx.autonomy is Autonomy.SUGGEST_ONLY and pctx.ctx.mode != "eval":
@@ -442,6 +447,8 @@ def create_tickets(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
 
 
 def plan(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
+    if epic_pack.active(state):
+        return epic_pack.plan(pctx, state)
     intake_out = _out(state, "intake")
     repo = project().repo(intake_out["repo"])
     finding: dict[str, Any] | None = None
@@ -500,11 +507,39 @@ def _hidden_tests(name: str | None, symbol: str | None) -> dict[str, str]:
     return {f"tests/{path.name}": path.read_text(encoding="utf-8")} if path.is_file() else {}
 
 
+def record_sandbox_run(
+    pctx: Any, repo: str, sha: str, attempt: int, diff_lines: int, result: dict[str, Any], hidden_tests: list[str]
+) -> None:
+    with pctx.deps.governor.engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO sandbox_runs (id, run_id, repo, sha, attempt, exit_code, timed_out, duration_ms, diff_lines, result) "
+                "VALUES (:i, :r, :repo, :sha, :a, :x, :t, :d, :l, CAST(:res AS jsonb))"
+            ),
+            {
+                "i": f"sbx_{uuid.uuid4().hex[:12]}",
+                "r": pctx.ctx.run_id,
+                "repo": repo,
+                "sha": sha,
+                "a": attempt,
+                "x": result.get("exit_code"),
+                "t": bool(result.get("timed_out")),
+                "d": int(result.get("duration_ms", 0)),
+                "l": diff_lines,
+                "res": json.dumps({"output": result.get("output", "")[-2000:], "hidden_tests": hidden_tests}),
+            },
+        )
+
+
 def implement(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
+    if epic_pack.active(state):
+        return epic_pack.implement(pctx, state)
     plan_out = _out(state, "plan_work")
     calls: list[dict[str, Any]] = []
     if plan_out.get("kind") == "clarify":
         decision = _out(state, "approve_plan")
+        if decision.get("decision") not in ("approve", "eval_dry_run"):
+            return {"output": {"kind": "clarify", "status": "suggested"}}  # suggest-only runs skip the gate
         comment = (decision.get("edited_args") or {}).get("comment") or plan_out["question"]
         result = _call(
             pctx,
@@ -556,25 +591,7 @@ def implement(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
         files = {**snap.files, **{p: c for p, c in edits.items() if c is not None}, **extra}
         result = sandbox.run(repo.sandbox_image, repo.test_command, files, cfg)
         passed = result.get("exit_code") == 0 and not result.get("timed_out")
-        with pctx.deps.governor.engine.begin() as conn:
-            conn.execute(
-                text(
-                    "INSERT INTO sandbox_runs (id, run_id, repo, sha, attempt, exit_code, timed_out, duration_ms, diff_lines, result) "
-                    "VALUES (:i, :r, :repo, :sha, :a, :x, :t, :d, :l, CAST(:res AS jsonb))"
-                ),
-                {
-                    "i": f"sbx_{uuid.uuid4().hex[:12]}",
-                    "r": pctx.ctx.run_id,
-                    "repo": repo.name,
-                    "sha": snap.sha,
-                    "a": attempt,
-                    "x": result.get("exit_code"),
-                    "t": bool(result.get("timed_out")),
-                    "d": int(result.get("duration_ms", 0)),
-                    "l": guard.diff_lines,
-                    "res": json.dumps({"output": result.get("output", "")[-2000:], "hidden_tests": sorted(extra)}),
-                },
-            )
+        record_sandbox_run(pctx, repo.name, snap.sha, attempt, guard.diff_lines, result, sorted(extra))
         attempts.append(
             {
                 "attempt": attempt,
@@ -615,9 +632,13 @@ def implement(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
 
 
 def open_pr(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
+    if epic_pack.active(state):
+        return epic_pack.open_pr(pctx, state)
     impl = _out(state, "implement")
     if impl.get("kind") != "fix" or not impl.get("tests_passed"):
         return {"output": {"skipped": "nothing to open"}}
+    if _out(state, "approve_pr").get("decision") not in ("approve", "eval_dry_run"):
+        return {"output": {"skipped": "nobody approved the diff"}}  # suggest-only runs skip the gate
     plan_out = _out(state, "plan_work")
     repo = project().repo(_out(state, "intake")["repo"])
     decision = _out(state, "approve_pr")

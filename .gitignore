@@ -29,5 +29,6 @@ docs/sentinel/
 # ArchAgent and NFR Agent output holds company information. Never commit it.
 /workspace/
 config/repos.txt
+config/epic_repos.txt
 deploy/archnfr/roslyn/bin/
 deploy/archnfr/roslyn/obj/

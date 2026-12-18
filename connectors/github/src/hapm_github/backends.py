@@ -35,8 +35,18 @@ class GithubBackend(Protocol):
     ) -> dict[str, Any]: ...
 
     def open_pull_request(
-        self, repo: RepoConfig, head: str, base: str, title: str, body: str, key: str
+        self,
+        repo: RepoConfig,
+        head: str,
+        base: str,
+        title: str,
+        body: str,
+        key: str,
+        draft: bool = False,
+        reviewers: list[str] | None = None,
     ) -> dict[str, Any]: ...
+
+    def pull_request_status(self, repo: RepoConfig, number: int) -> dict[str, Any]: ...
 
 
 class MockGithub:
@@ -135,20 +145,49 @@ class MockGithub:
         return {"branch": branch, "commit_sha": row.commit_sha}
 
     def open_pull_request(
-        self, repo: RepoConfig, head: str, base: str, title: str, body: str, key: str
+        self,
+        repo: RepoConfig,
+        head: str,
+        base: str,
+        title: str,
+        body: str,
+        key: str,
+        draft: bool = False,
+        reviewers: list[str] | None = None,
     ) -> dict[str, Any]:
         with self.engine.begin() as conn:
             conn.execute(
                 text(
-                    "INSERT INTO github_pull_requests (id, repo, title, body, head, base, idempotency_key) "
-                    "VALUES (:i, :r, :t, :b, :h, :ba, :k) ON CONFLICT (idempotency_key) DO NOTHING"
+                    "INSERT INTO github_pull_requests (id, repo, title, body, head, base, state, idempotency_key) "
+                    "VALUES (:i, :r, :t, :b, :h, :ba, :s, :k) ON CONFLICT (idempotency_key) DO NOTHING"
                 ),
-                {"i": new_id("pr"), "r": repo.name, "t": title, "b": body, "h": head, "ba": base, "k": key},
+                {
+                    "i": new_id("pr"),
+                    "r": repo.name,
+                    "t": title,
+                    "b": body,
+                    "h": head,
+                    "ba": base,
+                    "s": "draft" if draft else "open",
+                    "k": key,
+                },
             )
             row = conn.execute(
                 text("SELECT id, number FROM github_pull_requests WHERE idempotency_key = :k"), {"k": key}
             ).one()
-        return {"id": row.id, "number": row.number, "url": f"mock://{repo.name}/pull/{row.number}"}
+        out = {"id": row.id, "number": row.number, "url": f"mock://{repo.name}/pull/{row.number}"}
+        return {**out, "draft": draft, "reviewers": reviewers or []}
+
+    def pull_request_status(self, repo: RepoConfig, number: int) -> dict[str, Any]:
+        """The mock has no reviews: people record their decision with `epic decide`."""
+        with self.engine.connect() as conn:
+            state = conn.execute(
+                text("SELECT state FROM github_pull_requests WHERE repo = :r AND number = :n"),
+                {"r": repo.name, "n": number},
+            ).scalar()
+        if state is None:
+            raise GithubError(f"{repo.name} has no pull request {number}")
+        return {"number": number, "state": state, "draft": state == "draft", "merged": False, "review": "none"}
 
 
 class RestGithub:
@@ -275,7 +314,15 @@ class RestGithub:
         return {"branch": branch, "commit_sha": commit["sha"]}
 
     def open_pull_request(
-        self, repo: RepoConfig, head: str, base: str, title: str, body: str, key: str
+        self,
+        repo: RepoConfig,
+        head: str,
+        base: str,
+        title: str,
+        body: str,
+        key: str,
+        draft: bool = False,
+        reviewers: list[str] | None = None,
     ) -> dict[str, Any]:
         full = self._full(repo)
         owner = full.split("/")[0]
@@ -283,7 +330,42 @@ class RestGithub:
         if open_prs:
             pr = open_prs[0]
         else:
-            pr = self._call(
-                "POST", f"/repos/{full}/pulls", json={"title": title, "body": body, "head": head, "base": base}
-            )
-        return {"id": pr["id"], "number": pr["number"], "url": pr["html_url"]}
+            new = {"title": title, "body": body, "head": head, "base": base, **({"draft": True} if draft else {})}
+            pr = self._call("POST", f"/repos/{full}/pulls", json=new)
+            if draft and not pr.get("draft"):
+                raise GithubError(f"GitHub opened {pr['html_url']} but not as a draft: check the repository's plan")
+        out = {"id": pr["id"], "number": pr["number"], "url": pr["html_url"]}
+        if not reviewers:
+            return {**out, **({"draft": True} if draft else {})}
+        names = [r.lstrip("@") for r in reviewers]
+        wanted = {
+            "reviewers": [n for n in names if "/" not in n],
+            "team_reviewers": [n.split("/", 1)[1] for n in names if "/" in n],
+        }
+        try:  # an unknown reviewer must not lose the pull request
+            self._call("POST", f"/repos/{full}/pulls/{pr['number']}/requested_reviewers", json=wanted)
+            return {**out, "draft": draft, "reviewers": names}
+        except GithubError as exc:
+            return {**out, "draft": draft, "reviewers": [], "reviewer_error": str(exc)[:200]}
+
+    def pull_request_status(self, repo: RepoConfig, number: int) -> dict[str, Any]:
+        """The latest decision of each reviewer counts: one open request for changes beats any approval."""
+        full = self._full(repo)
+        pr = self._call("GET", f"/repos/{full}/pulls/{number}")
+        latest: dict[str, str] = {}
+        for page in range(1, 11):
+            rows = self._call("GET", f"/repos/{full}/pulls/{number}/reviews", params={"per_page": 100, "page": page})
+            for r in rows:
+                if r["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+                    latest[str((r.get("user") or {}).get("login"))] = r["state"]
+            if len(rows) < 100:
+                break
+        states = set(latest.values())
+        review = "changes" if "CHANGES_REQUESTED" in states else "approved" if "APPROVED" in states else "none"
+        return {
+            "number": number,
+            "state": pr["state"],
+            "draft": bool(pr.get("draft")),
+            "merged": bool(pr.get("merged")),
+            "review": review,
+        }

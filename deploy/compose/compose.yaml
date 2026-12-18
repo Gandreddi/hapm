@@ -213,8 +213,11 @@ services:
       <<: *env
       HAPM_SERVICE_NAME: orchestrator-worker
       HAPM_ARCHNFR_WORKSPACE: /workspace
+      # Lets the Developer agent work on approved context packs of the epic agent. Off until the owners agree.
+      USE_CONTEXT_PACK: ${USE_CONTEXT_PACK:-false}
     volumes:
       - ../../config:/src/config:ro
+      - ../../vocab:/src/vocab:ro
       # Reports and drafts, shared with the archnfr command. On Linux the folder must be writable for uid 10001.
       - ../../workspace:/workspace
     depends_on:

@@ -27,12 +27,15 @@ EXAMPLES = ROOT / "config"
 
 def test_example_config_loads_and_everything_is_mocked() -> None:
     project = load_project(EXAMPLES)
-    # payments-service (Phase 1) plus the four Sentinel fixture repositories (Phase 2).
+    # payments-service (Phase 1), four Sentinel repositories (Phase 2) and three for the epic agent.
     assert list(project.repos) == [
         "inventory-service",
         "orders-service",
         "payments-service",
         "shared-lib",
+        "shop-common",
+        "shop-orders",
+        "shop-stock",
         "web-portal",
     ]
     assert project.sources["jira"] == "jira.example.yaml"
@@ -364,3 +367,32 @@ def test_github_tools_have_no_merge_and_guard_branches() -> None:
         assert ok
 
     asyncio.run(run())
+
+
+@respx.mock
+def test_github_draft_reviewers_and_review_state(gh: RestGithub) -> None:
+    api = "https://api.github.com/repos/acme/billing"
+    made = {"id": 1, "number": 5, "html_url": "https://github.com/acme/billing/pull/5", "draft": True}
+    respx.get(f"{api}/pulls").mock(return_value=httpx.Response(200, json=[]))
+    create = respx.post(f"{api}/pulls").mock(return_value=httpx.Response(201, json=made))
+    ask = respx.post(f"{api}/pulls/5/requested_reviewers").mock(return_value=httpx.Response(201, json={}))
+    names = ["@asha", "@acme/payments"]
+    out = gh.open_pull_request(REPO, "hapm/x", "main", "T", "B", "k", draft=True, reviewers=names)
+    assert json.loads(create.calls.last.request.content)["draft"] is True and out["draft"] is True
+    assert json.loads(ask.calls.last.request.content) == {"reviewers": ["asha"], "team_reviewers": ["payments"]}
+    ask.mock(return_value=httpx.Response(422, text="not a collaborator"))
+    kept = gh.open_pull_request(REPO, "hapm/x", "main", "T", "B", "k", draft=True, reviewers=names)
+    assert kept["number"] == 5 and "422" in kept["reviewer_error"]
+
+    respx.get(f"{api}/pulls/5").mock(return_value=httpx.Response(200, json={"state": "open", "draft": True}))
+    reviews = respx.get(f"{api}/pulls/5/reviews")
+
+    def review(*rows: tuple[str, str]) -> str:
+        body = [{"user": {"login": who}, "state": state} for who, state in rows]
+        reviews.mock(return_value=httpx.Response(200, json=body))
+        return str(gh.pull_request_status(REPO, 5)["review"])
+
+    assert review() == "none"
+    assert review(("asha", "CHANGES_REQUESTED"), ("asha", "APPROVED")) == "approved"
+    assert review(("asha", "APPROVED"), ("ravi", "CHANGES_REQUESTED"), ("ravi", "COMMENTED")) == "changes"
+    assert review(("asha", "APPROVED"), ("asha", "DISMISSED")) == "none"

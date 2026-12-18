@@ -1,0 +1,22 @@
+# score = graph match x path criticality x runtime signal. It orders the list; it is not a service target.
+# confidence (0 to 1) uses the graph match only. These weights are starting values: change them after comparing
+# impact maps with real finished epics (uv run epic replay).
+version: 1
+match:
+  exact: 1.0          # the name, route or topic is exactly a code label
+  name: 0.9           # the label is part of the function's own name, or of a topic or setting
+  one_word: 0.8       # same, but the label is a single word, which is easier to hit by accident
+  class: 0.8          # the label is in the class name, table or called route
+  hop_other_repo: 0.6 # code in another repository that calls it or reads its messages
+  hop_same_repo: 0.45 # any other code one call away: shown, not planned
+# When an epic names a business concept and a quality concept (for example payment and timeout):
+quality:
+  base: 0.55            # a rule found the quality problem ...
+  business: 0.4         # ... plus this much when the code belongs to the business concept
+  without_business: 0.4 # a rule hit in unrelated code
+  without_rule: 0.45    # related code without a rule hit
+  no_rule_at_all: 0.6   # related code when no rule found anything related
+path_criticality: { critical: 3, high-traffic: 2.5, on_path: 1.5, off_path: 1 }
+runtime_signal: { failing: 2, elevated: 1.5, healthy: 1.2, static_only: 1 }
+elevated: { error_rate: 0.01, timeouts_per_10k: 1 }
+failing: { error_rate: 0.05, timeouts_per_10k: 20 }

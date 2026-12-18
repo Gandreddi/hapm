@@ -5,7 +5,7 @@ on:
   push:
     branches: ["Appala/ArchNFRAgent"]
   pull_request:
-    paths: ["libs/archnfr/**", "libs/codeintel/**", "deploy/archnfr/**", "config/archnfr/**", "tests/fixtures/archnfr/**"]
+    paths: ["libs/archnfr/**", "libs/epic/**", "services/developer/**", "vocab/**", "libs/codeintel/**", "deploy/archnfr/**", "config/archnfr/**", "tests/fixtures/archnfr/**"]
 
 permissions:
   contents: read
@@ -55,6 +55,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --all-packages
       - run: mkdir -p workspace && chmod 777 workspace
+      - name: Allow context packs of every risk tier, on the dummy repositories only
+        run: |
+          sed 's/^enabled_tiers: .*/enabled_tiers: [low, medium, high]/' config/epic.example.yaml > config/epic.yaml
+          cp .env.example .env && echo "USE_CONTEXT_PACK=true" >> .env
       - run: make up
       - name: Both agents through the real stack, with the approval gate
         run: |
@@ -62,6 +66,14 @@ jobs:
           make archnfr-agents 2>&1 | tee result.txt || {
             docker logs "$(docker ps -qf name=orchestrator-worker)" 2>&1 | tail -n 25 >> result.txt
             echo "::error title=archnfr agents::$(tail -n 60 result.txt | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+            exit 1
+          }
+      - name: One epic from the plan to draft pull requests in three repositories
+        run: |
+          set -o pipefail
+          make epic-demo 2>&1 | tee result.txt || {
+            docker logs "$(docker ps -qf name=orchestrator-worker)" 2>&1 | tail -n 25 >> result.txt
+            echo "::error title=epic demo::$(tail -n 60 result.txt | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
             exit 1
           }
 

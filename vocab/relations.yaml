@@ -1,0 +1,10 @@
+# The only relations the agents use. Keep this list at 15 or fewer.
+- { id: implements, from: code, to: concept, meaning: The code carries out the concept }
+- { id: calls, from: code, to: code, meaning: A function or an HTTP client calls another }
+- { id: publishes, from: code, to: contract, meaning: The code sends a message to a topic }
+- { id: consumes, from: code, to: contract, meaning: The code receives messages from a topic }
+- { id: exposes, from: repository, to: contract, meaning: "The repository provides a route, topic, table or library" }
+- { id: depends_on, from: repository, to: contract, meaning: The repository uses something another one provides }
+- { id: owns, from: team, to: repository, meaning: From CODEOWNERS }
+- { id: evidences, from: finding, to: requirement, meaning: A finding shows where a requirement is not met }
+- { id: satisfies, from: task, to: requirement, meaning: The task changes code so that the requirement holds }

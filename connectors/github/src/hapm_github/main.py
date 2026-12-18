@@ -72,12 +72,28 @@ def build(project: ProjectConfig, backends: dict[str, GithubBackend], hosts: lis
         return b.push_branch(r, branch, base_sha, files, message, idempotency_key)
 
     @mcp.tool()
-    def github_open_pull_request(repo: str, head: str, title: str, body: str, idempotency_key: str) -> dict[str, Any]:
+    def github_open_pull_request(
+        repo: str,
+        head: str,
+        title: str,
+        body: str,
+        idempotency_key: str,
+        draft: bool = False,
+        reviewers: list[str] | None = None,
+    ) -> dict[str, Any]:
         """Open a pull request from a hapm/* branch into the default branch. A human reviews and merges it."""
         r, b = repo_and_backend(repo)
         if not BRANCH.match(head):
             raise GithubError("pull requests may only come from hapm/* branches")
-        return b.open_pull_request(r, head, r.default_branch, title, body, idempotency_key)
+        return b.open_pull_request(
+            r, head, r.default_branch, title, body, idempotency_key, draft=draft, reviewers=reviewers
+        )
+
+    @mcp.tool()
+    def github_pull_request_status(repo: str, number: int) -> dict[str, Any]:
+        """State of one pull request: open or closed, draft, merged, and what its reviewers decided."""
+        r, b = repo_and_backend(repo)
+        return b.pull_request_status(r, number)
 
     return mcp
 

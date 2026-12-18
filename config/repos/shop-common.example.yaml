@@ -1,0 +1,12 @@
+# Dummy repository for the epic agent (tests/fixtures/epic). Copy to config/repos/<name>.yaml for real repositories.
+name: shop-common
+backend: mock
+github_repo: null
+mock_path: tests/fixtures/epic/repos/shop-common
+default_branch: main
+languages: [python]
+test_command: python -m unittest discover -s tests -q
+sandbox_image: python:3.12.15-slim-trixie
+excluded_paths: [".git/*", "vendor/*", "node_modules/*", "*.min.js", "secrets/*"]
+jira_project: PAY
+approvers: []

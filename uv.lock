@@ -11,6 +11,7 @@ members = [
     "hapm-config",
     "hapm-core",
     "hapm-developer",
+    "hapm-epic",
     "hapm-eval",
     "hapm-events",
     "hapm-gateway",
@@ -353,6 +354,7 @@ dev = [
     { name = "hapm-config" },
     { name = "hapm-core" },
     { name = "hapm-developer" },
+    { name = "hapm-epic" },
     { name = "hapm-eval" },
     { name = "hapm-events" },
     { name = "hapm-gateway" },
@@ -391,6 +393,7 @@ dev = [
     { name = "hapm-config", editable = "libs/config" },
     { name = "hapm-core", editable = "libs/core" },
     { name = "hapm-developer", editable = "services/developer" },
+    { name = "hapm-epic", editable = "libs/epic" },
     { name = "hapm-eval", editable = "services/eval" },
     { name = "hapm-events", editable = "libs/events" },
     { name = "hapm-gateway", editable = "services/gateway" },
@@ -543,9 +546,11 @@ name = "hapm-developer"
 version = "0.1.0"
 source = { editable = "services/developer" }
 dependencies = [
+    { name = "hapm-archnfr" },
     { name = "hapm-codeintel" },
     { name = "hapm-config" },
     { name = "hapm-core" },
+    { name = "hapm-epic" },
     { name = "hapm-memory" },
     { name = "httpx" },
     { name = "pyyaml" },
@@ -553,12 +558,45 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "hapm-archnfr", editable = "libs/archnfr" },
     { name = "hapm-codeintel", editable = "libs/codeintel" },
     { name = "hapm-config", editable = "libs/config" },
     { name = "hapm-core", editable = "libs/core" },
+    { name = "hapm-epic", editable = "libs/epic" },
     { name = "hapm-memory", editable = "libs/memory" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "pyyaml", specifier = ">=6.0.2" },
+]
+
+[[package]]
+name = "hapm-epic"
+version = "0.1.0"
+source = { editable = "libs/epic" }
+dependencies = [
+    { name = "hapm-archnfr" },
+    { name = "hapm-codeintel" },
+    { name = "hapm-config" },
+    { name = "hapm-mcp-client" },
+    { name = "hapm-memory" },
+    { name = "httpx" },
+    { name = "jsonschema" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hapm-archnfr", editable = "libs/archnfr" },
+    { name = "hapm-codeintel", editable = "libs/codeintel" },
+    { name = "hapm-config", editable = "libs/config" },
+    { name = "hapm-mcp-client", editable = "libs/mcp_client" },
+    { name = "hapm-memory", editable = "libs/memory" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "jsonschema", specifier = ">=4.23" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "pyyaml", specifier = ">=6.0.2" },
+    { name = "typer", specifier = ">=0.15" },
 ]
 
 [[package]]

@@ -123,6 +123,49 @@ Other stages: add `consistency` to `enabled_nfrs` after stability passes its gat
 Edit `config/archnfr/rules/<nfr>/<rule>.yaml`, raise its `version`, add a line to `tests/fixtures/archnfr/truth.yaml`, and
 run `uv run pytest tests/unit/archnfr`. Edit `config/archnfr/nfr_catalog.yaml` to replace `OWNER-TBD` with an agreed value.
 
+## Epic agent (ContextAgent and fan-out)
+Plans one epic across repositories and hands approved work to the Developer agent. How it works and why:
+[context_agent_design.md](context_agent_design.md).
+
+### Try it on the dummy repositories
+Without Docker, up to the draft plan:
+
+    uv run epic plan SHOP-1 "Placing an order must reserve stock, keep the reservation id with the order, and round the price to whole cents."
+
+Read `workspace/epics/SHOP-1/`: `impact_map.md`, `requirements.md`, `plan.md`, `open_questions.md`.
+
+With the stack, up to draft pull requests in the mock repositories: copy `config/epic.example.yaml` to `config/epic.yaml`,
+set `enabled_tiers: [low, medium, high]`, put `USE_CONTEXT_PACK=true` in `.env`, then run `make up` and `make epic-demo`.
+
+### Use it on your repositories
+1. Copy `config/epic.example.yaml` to `config/epic.yaml` and `config/epic_repos.example.txt` to `config/epic_repos.txt`. Both
+   are git-ignored. Every repository also needs a `config/repos/<name>.yaml` for the Developer agent.
+2. Replace every value marked `<<...>>`, the approvers and the critical journeys. Remove the fixture file from `vocabulary`.
+3. Vocabulary: `uv run epic vocab propose --text tickets.txt` writes candidates to the workspace. Copy the good ones into
+   `vocab/concepts.yaml`. The owner of each concept runs `uv run epic vocab approve <ID> --by "<name>"`. Drafts are never used.
+   This file is committed: keep company terms out of it while the repository is public, and list a git-ignored file instead.
+4. Accuracy: put finished epics and the files they changed into a copy of `tests/fixtures/epic/history.yaml`, then
+   `uv run epic replay --history <file>`. Agree on the target before using the agent.
+5. Pass the eval suite `epic` once (Evals page, or `make epic-demo`). Until then the agent only suggests.
+6. Keep `enabled_tiers: [low]` for the first epics.
+
+### One epic
+1. Start the agent `epic` with input `epic` (for example `PAY-12`) and `text`. Without `text` the Jira summary is used.
+2. Approve in the portal: requirements, plan, and high-risk tasks when there are any. Edit the ids to remove an item. A comment
+   in `revise` sends the plan back; start the agent again with the same epic to apply it. These words act on their own:
+   `exclude <repository>`, `drop <requirement or task>`, `set <task> <tier>`. Everything else becomes an open question.
+3. Start the work: `uv run epic fanout PAY-12 --watch 60`, with your token in `HAPM_TOKEN`. On Linux run it in the worker container
+   (`docker exec`), which owns the workspace folder.
+4. Approve each diff in the portal. Review the draft pull request. A review on GitHub counts; with the mock, or to go on
+   without a task, record it: `uv run epic decide PAY-12 PAY-12-T1 approved --by "<name>"` (or `skipped`, or
+   `changes --comment "..."`, which starts a new run and a new draft).
+5. The next wave starts only after every task of the current wave is approved or skipped.
+6. `uv run epic report PAY-12` writes `workspace/reports/PAY-12/run_report.md` and `workspace/traceability/epic_matrix.csv`.
+
+Blocked tasks and their owners appear in the `fanout` output and the report. Nobody gets an email or chat message.
+
+To stop: set `USE_CONTEXT_PACK=false` and restart the worker. Open runs then end as failed and open no pull request.
+
 ## Office setup (real repositories, Jira, GitHub and models)
 1. Copy each `config/*.example.yaml` to the same name without `.example` (and
    `config/repos/payments-service.example.yaml` to one file per real repository). These real files are git-ignored.

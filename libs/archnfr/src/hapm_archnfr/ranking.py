@@ -101,7 +101,7 @@ def _paths_of(finding: Finding, paths: list[RequestPath]) -> list[RequestPath]:
     return [p for p in paths if wanted & p.symbols]
 
 
-def _signal(service: str, runtime: Runtime, ranking: Ranking, target_ms: float | None) -> tuple[str, str]:
+def signal(service: str, runtime: Runtime, ranking: Ranking, target_ms: float | None) -> tuple[str, str]:
     seen = runtime.services.get(service)
     if seen is None:
         return "static_only", "static only"
@@ -135,7 +135,7 @@ def rank(
         service = named or service_of.get(f.repo, f.repo)
         agreed = catalog.requirement(f.requirement).agreed.get(service)
         ms = re.match(r"\s*([\d.]+)\s*ms", agreed.value) if agreed else None
-        level, f.runtime = _signal(service, runtime, cfg, float(ms.group(1)) if ms else None)
+        level, f.runtime = signal(service, runtime, cfg, float(ms.group(1)) if ms else None)
         f.owner = graph.owner(service if any(s.repo == service for s in graph.services) else f.repo)
         f.risk = round(cfg.severity[f.severity] * cfg.path_criticality[f.criticality] * cfg.runtime_signal[level], 2)
     return sorted(findings, key=lambda f: (-f.risk, f.repo, f.rule, f.file, f.line))

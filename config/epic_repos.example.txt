@@ -1,0 +1,6 @@
+# Repositories the epic agent looks at. Same format as config/repos.example.txt.
+# The names must match config/repos/<name>.yaml, or DevAgent cannot work in them.
+# Copy to config/epic_repos.txt (git-ignored) and replace these dummy repositories.
+tests/fixtures/epic/repos/shop-common
+tests/fixtures/epic/repos/shop-stock
+tests/fixtures/epic/repos/shop-orders

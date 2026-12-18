@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import json
 import math
 import os
 import re
@@ -17,6 +18,19 @@ EMBED_DIM = 1536
 JUDGE_MARKER = "You are an evaluation judge"
 SENTINEL_ENRICH_MARKER = "You are Sentinel's enrichment model"
 SENTINEL_ASK_MARKER = "You are Sentinel's query planner"
+PACK_EDIT_MARKER = "You change code for one child task of an epic."
+
+
+def fake_pack_edit(user: str) -> str:
+    """A harmless edit: one comment at the end of the first file. It shows the flow, it does not do the task."""
+    m = re.search(r"<<<FILE (\S+)\n(.*?)\nFILE>>>", user, re.S)
+    task = re.search(r"^TASK (\S+)", user, re.M)
+    if not m or not task:
+        return "{}"
+    path, text = m.groups()
+    mark = "//" if path.endswith((".cs", ".ts", ".js", ".java")) else "#"
+    content = f"{text.rstrip()}\n\n{mark} {task.group(1)}: placeholder edit by the fake model.\n"
+    return json.dumps({"edits": [{"path": path, "content": content}], "summary": "Placeholder edit by the fake model."})
 
 
 def _field(text: str, name: str) -> str:
@@ -157,6 +171,8 @@ class FakeProvider:
             content = fake_enrichment(user)
         elif SENTINEL_ASK_MARKER in system:
             content = fake_query_plan(user)
+        elif PACK_EDIT_MARKER in system:
+            content = fake_pack_edit(user)
         else:
             text = user.split(":", 1)[-1].strip() if ":" in user else user
             words = text.split()

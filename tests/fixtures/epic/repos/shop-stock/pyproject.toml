@@ -1,0 +1,5 @@
+[project]
+name = "shop-stock"
+version = "0.9.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115"]

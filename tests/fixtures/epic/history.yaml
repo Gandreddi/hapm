@@ -1,0 +1,23 @@
+# Three made-up finished epics on the ten dummy repositories of the ArchAgent. The changed files were written down
+# before the first replay and must not be adjusted to the result. Copy this file outside Git for real epics.
+made_up: true
+repos_file: config/repos.example.txt
+elk_path: tests/fixtures/archnfr/elk.json
+epics:
+  - id: PAST-1
+    text: Order submission hangs when the payment does not answer.
+    changed:
+      - order-service/src/OrderService/Program.cs
+      - order-service/src/OrderService/Clients/PaymentClient.cs
+  - id: PAST-2
+    text: Customers miss their email and nobody sees it in the logs.
+    changed:
+      - notification-worker/worker/main.py
+  - id: PAST-3
+    text: The stock reservation must return an id so that the order can keep it.
+    changed:
+      - stock-service/stock/api.py
+      - stock-service/stock/store.py
+      - order-service/src/OrderService/Clients/StockClient.cs
+      - order-service/src/OrderService/Controllers/OrderController.cs
+      - order-service/src/OrderService/Data/OrdersDb.cs

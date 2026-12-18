@@ -1,0 +1,5 @@
+[project]
+name = "shop-orders"
+version = "0.4.0"
+requires-python = ">=3.12"
+dependencies = ["shop-common>=1.4", "fastapi>=0.115", "httpx>=0.28"]

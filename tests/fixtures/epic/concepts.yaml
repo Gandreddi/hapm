@@ -1,0 +1,100 @@
+# Vocabulary of the dummy repositories. `active` and the owner names are part of the test data: no real owner
+# approved them. These entries replace the drafts with the same id in vocab/concepts.yaml.
+- id: STAB-TIMEOUT
+  prefLabel: timeout
+  definition: The longest time a service waits for another one before it gives up.
+  altLabels:
+    requirements: [time out, times out, timeouts, hangs, hanging, waits forever, does not answer]
+    code: [timeout]
+    rules: [STAB-NET-001, STAB-PY-001, STAB-PY-005, STAB-TS-001]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-01
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: STAB-RETRY
+  prefLabel: retry
+  definition: Repeating a failed call a limited number of times, with growing pauses.
+  altLabels:
+    requirements: [retries, try again, retry policy]
+    code: [retry]
+    rules: [STAB-NET-002, STAB-NET-003, STAB-NET-004, STAB-PY-002]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-02
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: STAB-VISIBLE
+  prefLabel: visible failure
+  definition: Every failed operation is recorded and never reported as a success.
+  altLabels:
+    requirements: [logs, logging, silent failure, swallowed error, nobody sees]
+    code: []
+    rules: [STAB-NET-006, STAB-PY-003, STAB-TS-002]
+  broader: STABILITY
+  nfrRequirement: NFR-STAB-04
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-SUBMIT
+  prefLabel: order submission
+  definition: The action that turns a cart into an order.
+  altLabels:
+    requirements: [checkout, place order, placing an order]
+    code: [place_order, POST /orders, POST /api/orders]
+    logs: [cart_finalize]
+  broader: ORDERING
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-RESERVE
+  prefLabel: stock reservation
+  definition: Setting items aside for an order so nobody else can buy them.
+  altLabels:
+    requirements: [reserve stock, reservation]
+    code: [reserve, reservation, reservations]
+  broader: FULFILMENT
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-CENTS
+  prefLabel: price rounding
+  definition: Turning a decimal price into whole cents.
+  altLabels:
+    requirements: [round the price, whole cents]
+    code: [to_cents]
+  broader: PAYING
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-PAY
+  prefLabel: payment
+  definition: Charging the customer for an order.
+  altLabels:
+    requirements: [payments, charge]
+    code: [PaymentClient, /api/pay, BankClient]
+  broader: PAYING
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-NOTIFY
+  prefLabel: customer notification
+  definition: Telling the customer about their order by email or text message.
+  altLabels:
+    requirements: [email, text message, notification]
+    code: [send_email, send_sms, on_order_created]
+  broader: FULFILMENT
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active
+- id: ORD-LOGIN
+  prefLabel: customer login
+  definition: Proving who the customer is.
+  altLabels:
+    requirements: [sign in, log in]
+    code: [login, Authorize]
+  broader: ORDERING
+  sensitive: security
+  owner: dummy owner
+  approvedBy: dummy owner
+  status: active

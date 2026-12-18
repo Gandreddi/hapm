@@ -52,6 +52,15 @@
 20. **The Developer agent repairs Python only** and does not read the generated spec files, so approved .NET tickets
     are fixed by people for now.
 21. **Two findings in old commits are listed in `.gitleaksignore`.** Both are made-up test values.
+22. **The epic agent has only seen dummy repositories and the fake model.** The demo pull requests contain a placeholder
+    comment, not a solution. On three made-up past epics it found 62% of the changed files, and 62% of what it found was
+    right. The target is 70% for both. Measure with real epics before using it.
+23. **The contract comparison reads code, it does not run it.** It covers routes, message fields, public functions of
+    shared libraries, tables and SQL files. Contracts it cannot read are marked "not checked" for the reviewer. Response types
+    of .NET routes are one of them.
+24. **Merging is not tracked.** The next wave starts after approval, so it can start before the previous pull requests are
+    merged. Merge in wave order.
+25. **Blocked tasks notify nobody.** The platform has no notification channel; `epic fanout` and the report show the owner.
 
 ## Fixed during implementation
 - Phase 1: the Developer step named `plan` collided with the workflow's own `plan` node; renamed to

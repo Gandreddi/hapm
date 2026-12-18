@@ -12,6 +12,7 @@
 !agents
 !config
 !tests/fixtures
+!vocab
 
 # Never bake caches or real office config into the image (config is mounted read-only at run time).
 **/__pycache__

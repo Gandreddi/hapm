@@ -1,0 +1,10 @@
+{
+  "_comment": "Made-up runtime numbers for the dummy repositories.",
+  "days": 14,
+  "services": {
+    "shop-orders": { "requests": 80000, "errors": 1600, "timeouts": 312, "p95_ms": 900 },
+    "shop-stock": { "requests": 82000, "errors": 100, "timeouts": 3, "p95_ms": 60 }
+  },
+  "calls": [{ "from": "shop-orders", "to": "shop-stock", "count": 79000 }],
+  "traffic": { "shop-orders POST /orders": 80000, "shop-stock POST /stock/{sku}/reservations": 79000 }
+}

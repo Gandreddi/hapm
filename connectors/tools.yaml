@@ -25,6 +25,7 @@ tools:
   - { name: github_read_file, server: github, kind: read, max_response_bytes: 400000 }
   - { name: github_list_commits, server: github, kind: read }
   - { name: github_list_issues_and_prs, server: github, kind: read }
+  - { name: github_pull_request_status, server: github, kind: read }
   - { name: github_push_branch, server: github, kind: write, max_args_bytes: 1000000, timeout_seconds: 60 }
   - { name: github_open_pull_request, server: github, kind: write }
   # Sentinel (Phase 2): read-only context layer. No Sentinel write tool exists.

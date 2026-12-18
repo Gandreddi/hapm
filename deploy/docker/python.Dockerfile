@@ -15,6 +15,7 @@ COPY schemas schemas
 COPY agents agents
 COPY config config
 COPY tests/fixtures tests/fixtures
+COPY vocab vocab
 
 FROM docker.io/library/python:3.12.15-slim-trixie
 # Pick up OS security fixes released after the base image was built.

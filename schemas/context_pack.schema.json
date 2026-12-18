@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HAPM context pack: one child task of an epic, handed to the Developer agent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "epic_id", "task_id", "repo", "wave", "risk_tier", "requirements", "concepts", "targets", "allowed_paths",
+    "contracts_do_not_break", "depends_on", "runtime_evidence", "open_questions", "vocab_version", "graph_version"
+  ],
+  "properties": {
+    "epic_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{0,19}-[0-9]{1,9}$" },
+    "task_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{0,19}-[0-9]{1,9}-T[0-9]{1,3}$" },
+    "title": { "type": "string", "maxLength": 200 },
+    "repo": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "base_sha": { "type": "string" },
+    "wave": { "type": "integer", "minimum": 1 },
+    "risk_tier": { "enum": ["low", "medium", "high"] },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^REQ-[A-Z0-9-]+$" },
+          "text": { "type": "string", "minLength": 10, "maxLength": 600 }
+        }
+      }
+    },
+    "concepts": { "type": "array", "items": { "type": "string" } },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "evidence", "confidence"],
+        "properties": {
+          "file": { "$ref": "#/$defs/path" },
+          "line": { "type": "integer", "minimum": 1 },
+          "symbol": { "type": "string" },
+          "config_key": { "type": "string" },
+          "evidence": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "allowed_paths": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/path" } },
+    "contracts_do_not_break": { "type": "array", "items": { "type": "string" } },
+    "depends_on": { "type": "array", "items": { "type": "string" } },
+    "runtime_evidence": { "type": "array", "items": { "type": "string" } },
+    "open_questions": { "type": "array", "items": { "type": "string" } },
+    "vocab_version": { "type": "string", "minLength": 1 },
+    "graph_version": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "path": {
+      "description": "Relative path or pattern with forward slashes. Never the whole repository, never outside it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))(?!\\*+(/\\*+)*$)[^\\\\:]+$"
+    }
+  }
+}
