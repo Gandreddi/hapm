@@ -80,10 +80,13 @@ def intake(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
             result = pctx.call_tool("jira_get_epic", {"epic_key": epic_id})
             info["result"] = result.status
         calls.append({"tool": "jira_get_epic", "status": result.status, "args": {"epic_key": epic_id}})
-        text = str((result.output or {}).get("summary") or "")
+        issue = result.output or {}  # the title alone is often only two or three words
+        text = ". ".join(str(issue[k]).strip().rstrip(".") for k in ("summary", "description") if issue.get(k))
     text = clean(text)[:MAX_TEXT]
     if len(text.split()) < 3:
-        raise ValueError("the epic needs at least one sentence: pass it as `text` or use a Jira key with a summary")
+        raise ValueError(
+            "the epic needs at least one sentence: pass it as `text` or use a Jira epic with a title and a description"
+        )
     epic = EpicState(epic_id=epic_id, epic_text=text)
     try:
         old = load_state(settings, epic_id)

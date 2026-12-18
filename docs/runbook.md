@@ -150,7 +150,7 @@ set `enabled_tiers: [low, medium, high]`, put `USE_CONTEXT_PACK=true` in `.env`,
 6. Keep `enabled_tiers: [low]` for the first epics.
 
 ### One epic
-1. Start the agent `epic` with input `epic` (for example `PAY-12`) and `text`. Without `text` the Jira summary is used.
+1. Start the agent `epic` with input `epic` (for example `PAY-12`) and `text`. Without `text` the title and description of the Jira epic are used.
 2. Approve in the portal: requirements, plan, and high-risk tasks when there are any. Edit the ids to remove an item. A comment
    in `revise` sends the plan back; start the agent again with the same epic to apply it. These words act on their own:
    `exclude <repository>`, `drop <requirement or task>`, `set <task> <tier>`. Everything else becomes an open question.

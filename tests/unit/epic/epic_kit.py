@@ -66,6 +66,7 @@ class Pctx:
         self.calls.append((tool, args, kw))
         output = {
             "jira_create_issue": {"key": "PAY-900"},
+            "jira_get_epic": {"summary": "Order safety", "description": "Placing an order must reserve stock."},
             "github_open_pull_request": {"number": 7, "url": "mock://repo/pull/7", "draft": True},
         }.get(tool, {})
         return SimpleNamespace(status="ok", output=output)

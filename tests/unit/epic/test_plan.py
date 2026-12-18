@@ -86,3 +86,10 @@ def test_publish_needs_the_approvals(settings: EpicSettings) -> None:
     assert agent_steps.approve(suggest, state) is None
     assert agent_steps.publish(suggest, state)["output"]["status"] == "suggested"
     assert not load_state(settings, "SHOP-5").context_packs and not pctx.calls
+
+
+def test_epic_text_from_jira_uses_title_and_description(settings: EpicSettings) -> None:
+    pctx = Pctx()
+    agent_steps.intake(pctx, {"input": {"epic": "PAY-7"}, "outputs": {}})
+    assert load_state(settings, "PAY-7").epic_text == "Order safety. Placing an order must reserve stock"
+    assert pctx.calls[0][:2] == ("jira_get_epic", {"epic_key": "PAY-7"})
