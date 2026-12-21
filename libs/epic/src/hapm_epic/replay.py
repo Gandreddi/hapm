@@ -58,11 +58,14 @@ def load_history(path: Path) -> History:
 def replay(history: History, settings: EpicSettings, vocab: Vocabulary) -> list[Score]:
     elk = settings.elk.model_copy(update={"path": history.elk_path}) if history.elk_path else settings.elk
     settings = settings.model_copy(update={"repos_file": history.repos_file, "elk": elk})
-    world = context.read_world(settings, RunLog(settings.out / "epics", "replay"))
+    log = RunLog(settings.out / "epics", "replay")
+    world, links = None, None
     scores = []
     for past in history.epics:
         state = EpicState(epic_id=past.id, epic_text=past.text, intent=find_intent(past.text))
-        context.build(state, world, vocab, settings)
+        if world is None or links is not None:  # a short list is read once, a long one is searched for every epic
+            world, links = context.read_for(state, vocab, settings, log)
+        context.build(state, world, vocab, settings, links=links)
         scores.append(Score(past, {f"{t.repo}/{t.file}" for t in state.impact}))
     return scores
 

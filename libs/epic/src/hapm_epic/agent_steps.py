@@ -13,8 +13,17 @@ from hapm_archnfr.review import Chat, Reply
 from hapm_archnfr.runlog import RunLog
 
 from hapm_epic import context, pack, planner, tracker
-from hapm_epic.context import clean
-from hapm_epic.model import EPIC_ID, Embed, EpicSettings, EpicState, load_epic_settings, load_state, now, save_state
+from hapm_epic.model import (
+    EPIC_ID,
+    Embed,
+    EpicSettings,
+    EpicState,
+    clean,
+    load_epic_settings,
+    load_state,
+    now,
+    save_state,
+)
 from hapm_epic.vocab import load_vocabulary
 
 MAX_TEXT = 2000
@@ -110,8 +119,9 @@ def build_impact(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
     settings, epic_id = _settings(pctx), _epic_id(state)
     log = _log(pctx, settings, epic_id, "context")
     epic = load_state(settings, epic_id)
-    world = context.read_world(settings, log)
-    context.build(epic, world, load_vocabulary(settings), settings, _embed(pctx, settings), _chat(pctx, settings))
+    vocab, embed = load_vocabulary(settings), _embed(pctx, settings)
+    world, links = context.read_for(epic, vocab, settings, log, embed)
+    context.build(epic, world, vocab, settings, embed, _chat(pctx, settings), links)
     context.write_outputs(epic, settings)
     _stage(epic, log, "context", start)
     save_state(settings, epic)
@@ -120,6 +130,8 @@ def build_impact(pctx: Any, state: dict[str, Any]) -> dict[str, Any]:
         "places": [{"where": t.where, "confidence": t.confidence} for t in epic.impact],
         "repositories": sorted({t.repo for t in epic.impact}),
         "contracts": [c.id for c in epic.contracts],
+        "read_in_full": sorted(epic.repos),
+        "also_depend_on_it": [x["repo"] for x in epic.depends_on_impact],
         "open_questions": len(epic.open_questions),
     }
     return {"output": output, "cost_usd": log.cost}

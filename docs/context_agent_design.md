@@ -67,6 +67,9 @@ four repositories in parallel, as this request asks, because every repository ha
 | `locate.py` | Finds the code behind a concept and follows links one step |
 | `context.py` | Builds the impact map: places, evidence, confidence, contracts, open questions |
 | `planner.py` | Intent, EARS requirements, child tasks, risk tiers and waves |
+| `scan.py`, `card.py` | Read each repository once per commit; write its card and search index |
+| `fleet.py` | Links all repositories, exports the graph, answers impact queries, makes the shortlist |
+| `harness.py` | Can DevAgent check its work in a repository; do the agents have only what is declared |
 | `pack.py` | Builds, validates and publishes context packs (`schemas/context_pack.schema.json`); path guard |
 | `contracts.py` | Compares the contracts of a repository before and after a change |
 | `agent_steps.py` | The steps and approvals of `agents/epic.yaml` |
@@ -76,6 +79,90 @@ four repositories in parallel, as this request asks, because every repository ha
 
 Files per epic, all in the git-ignored workspace: `epics/<EPIC>/` with `impact_map.json`, `impact_map.md`, `requirements.md`, `plan.json`,
 `plan.md`, `open_questions.md`, `packs/`, `state.json` and `fanout.json`; `reports/<EPIC>/run_report.md`; `traceability/epic_matrix.csv`.
+
+## Repository cards and the graph of all repositories
+
+With 150 repositories nobody can read all the code for every epic. `epic scan` reads each repository once per commit; an
+epic then searches the result and reads only the repositories that matter ([ADR-0028](adr/0028-repository-cards-and-fleet-graph.md)).
+
+```mermaid
+flowchart LR
+  R[150 repositories] --> S[epic scan: one at a time, only changed commits]
+  S --> C[Card per repository: short JSON and Markdown]
+  S --> I[Index: names, interfaces, rule hits]
+  G[Sentinel: Graphify and SCIP] -. optional .-> F
+  I --> F[Graph of all repositories]
+  F --> C
+  E[Epic] --> L[Shortlist: best matches and their neighbours]
+  F --> L
+  L --> X[Read these in full: impact map and plan]
+  X --> K[Context pack with the short context]
+  K --> D[DevAgent]
+```
+
+### What a card says
+
+Every line has a file and line number. `code` means it was read from source or configuration. `document` means people
+wrote it, so it is a hint that may be out of date. No model is used, and nothing is filled in: an empty section stays empty.
+
+| Section | Read from |
+|---|---|
+| `requirements` | Requirement documents, user stories, `.feature` files, the README section "Requirements" |
+| `technical_spec` | Specification and design documents, target frameworks, entry points, pipelines |
+| `architecture` | Architecture pages and ADRs, Dockerfile, Kubernetes, Terraform, Bicep, messaging |
+| `security_policies` | Security, privacy and threat model documents |
+| `api_specifications` | Routes in code and in OpenAPI files; documented routes without code become a gap |
+| `database`, `schema` | Connection names (never values), tables read and written, entities and columns |
+| `api_contracts` | HTTP calls to others, topics written and read, published packages |
+| `authentication` | Sign-in schemes, `[Authorize]` and similar |
+| `scalability` | Replicas, autoscaling, limits, timeouts, pools, health checks, clients without a timeout |
+| `security_constraints` | Open endpoints, HTTPS, CORS, policies, rate limits, container and network rules, disabled TLS checks |
+| `cross_repo` | Who uses it, what it uses, who is affected through others; each with evidence and confidence |
+| `harness`, `readiness` | Languages, tools, test frameworks, CI, browser, containers; can DevAgent check its work here |
+
+Links between repositories come from HTTP routes (the host must be in the service catalog), topics, packages, deployments
+and table names. The same table name is only a hint (`AMBIGUOUS`). With `fleet.sentinel` set, the cross-repository links of
+Graphify and SCIP are added, and the card names the most connected modules.
+
+Files in the git-ignored workspace: `kg/cards/<repo>.json` and `.md`, `kg/graph.json` (nodes and edges),
+`kg/fleet.json` (summary and dependencies), `kg/scan_state.json` (where a stopped scan continues).
+
+### Harness
+
+`config/epic/harness.yaml` declares what each agent may use. `epic harness` compares it with the settings that really
+decide (`agents/*.yaml`, `config/sandbox.yaml`) and fails when they differ.
+
+| Part | ContextAgent | DevAgent |
+|---|---|---|
+| File system | Reads one commit; writes only to the workspace | Changes only the paths of its pack |
+| Terminal | None | The repository's test command, in the sandbox, without network |
+| Virtual machine | None | None: a throwaway container |
+| Browser | None | None: browser tests run in CI on the draft pull request |
+| External tools | Read an epic, create one issue | GitHub and Jira tools on its list; no merge, no deploy |
+| Execution state | `scan_state.json`, `state.json` | `fanout.json` and the platform's checkpoints |
+| Feedback | Schema, ontology, replay | Path guard, secrets, contracts, tests, three attempts, a person |
+
+DevAgent gets no pack for a repository that is unknown to the platform, has no tests, or has a test command for another
+language. Browser tests and tests that start containers are reported, but do not block.
+
+### Measured
+
+`scripts/fleet_perf.py` on one laptop (8 cores, 16 GB, busy with other programs), 153 made-up repositories of 155 files each,
+half .NET and half Python, 4 workers. Real repositories differ, so measure again with them.
+
+| Step | Time | Peak memory |
+|---|---|---|
+| First scan of all 153 | 3.8 min | 393 MB |
+| Cards, links and graph (695 nodes, 859 edges) | 5 s | 117 MB |
+| Next scan, nothing changed | 32 s | 120 MB |
+| Next scan, 3 changed | 44 s | 130 MB |
+| One epic: shortlist, read 3 repositories, plan | 11 s | 127 MB |
+
+Before this, every epic read every repository: 110 repositories did not finish in 10 minutes. The shortlist found the same
+three repositories that the plan changes. Cards were at most 5 KB (2.7 KB on average); all indexes together 8 MB.
+
+`ProcessPoolExecutor(max_tasks_per_child=...)` hung after the first ten repositories per worker (python/cpython#115634).
+`epic scan` therefore starts a new pool for every batch.
 
 ## DevAgent checks in verify mode
 

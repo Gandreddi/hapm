@@ -5,9 +5,9 @@ from typing import Any
 from hapm_archnfr.model import write_text
 from hapm_archnfr.triage import read_csv, write_csv
 
-from hapm_epic.context import cell, clean
+from hapm_epic.context import cell
 from hapm_epic.fanout import load_tasks, seconds_between
-from hapm_epic.model import TIERS, EpicSettings, EpicState
+from hapm_epic.model import TIERS, EpicSettings, EpicState, clean
 
 COLUMNS = ["epic", "requirement", "requirement_text", "concept", "repo", "place", "task", "pull_request", "status"]
 NOT_MEASURED = "not measured"

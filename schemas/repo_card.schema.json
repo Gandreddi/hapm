@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HAPM repository card: one repository in short, with evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repo",
+    "sha",
+    "owner",
+    "purpose",
+    "sections",
+    "harness",
+    "gaps",
+    "cross_repo",
+    "readiness",
+    "ready"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "sha": {
+      "type": "string",
+      "minLength": 7
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/item"
+        }
+      ]
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements",
+        "technical_spec",
+        "architecture",
+        "security_policies",
+        "api_specifications",
+        "database",
+        "schema",
+        "api_contracts",
+        "authentication",
+        "scalability",
+        "security_constraints"
+      ],
+      "properties": {
+        "requirements": {
+          "$ref": "#/$defs/section"
+        },
+        "technical_spec": {
+          "$ref": "#/$defs/section"
+        },
+        "architecture": {
+          "$ref": "#/$defs/section"
+        },
+        "security_policies": {
+          "$ref": "#/$defs/section"
+        },
+        "api_specifications": {
+          "$ref": "#/$defs/section"
+        },
+        "database": {
+          "$ref": "#/$defs/section"
+        },
+        "schema": {
+          "$ref": "#/$defs/section"
+        },
+        "api_contracts": {
+          "$ref": "#/$defs/section"
+        },
+        "authentication": {
+          "$ref": "#/$defs/section"
+        },
+        "scalability": {
+          "$ref": "#/$defs/section"
+        },
+        "security_constraints": {
+          "$ref": "#/$defs/section"
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languages",
+        "build_tools",
+        "test_frameworks",
+        "test_files",
+        "browser_tests",
+        "needs_containers",
+        "virtual_machine",
+        "ci",
+        "ci_test_commands"
+      ],
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "build_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "test_frameworks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "test_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "browser_tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs_containers": {
+          "type": "boolean"
+        },
+        "virtual_machine": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ci": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ci_test_commands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cross_repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uses",
+        "uses_more",
+        "used_by",
+        "used_by_more",
+        "indirect"
+      ],
+      "properties": {
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "uses_more": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "used_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "used_by_more": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indirect": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "readiness": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "ok",
+          "detail",
+          "blocking"
+        ],
+        "properties": {
+          "check": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "code_graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engines",
+        "central",
+        "same_commit"
+      ],
+      "properties": {
+        "engines": {
+          "type": "object"
+        },
+        "central": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "same_commit": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "source",
+        "trust"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "source": {
+          "type": "string",
+          "pattern": "#L[0-9]+$"
+        },
+        "trust": {
+          "enum": [
+            "code",
+            "document"
+          ]
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "items",
+        "more"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "kind",
+        "via",
+        "source",
+        "confidence"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "http",
+            "topic",
+            "package",
+            "table",
+            "deploy",
+            "code"
+          ]
+        },
+        "via": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "EXTRACTED",
+            "INFERRED",
+            "AMBIGUOUS"
+          ]
+        }
+      }
+    }
+  }
+}

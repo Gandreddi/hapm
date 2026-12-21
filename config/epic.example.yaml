@@ -20,6 +20,15 @@ max_draft_prs: 20       # <<confirm>> per epic, rework included
 max_parallel: 4         # <<confirm>> DevAgent runs at the same time
 max_pack_kb: 8
 
+# Repository cards and the graph of all repositories. Build and refresh them with `uv run epic scan`.
+fleet:
+  max_repos: 15         # <<confirm>> with more repositories than this, an epic reads only the best matches in full
+  workers: 2            # repositories scanned at the same time; each needs roughly 100 to 500 MB
+  max_age_hours: 24     # an older scan is reported as an open question
+  max_card_kb: 8        # short context of one repository
+  sentinel: "off"       # store: add Graphify and SCIP links from Sentinel's database; or a `sentinel export` JSON file
+  require_harness: true # no work for DevAgent in a repository whose tests it cannot run
+
 # Risk tiers DevAgent may work on. Start with low; add others only after the owners agree.
 enabled_tiers: [low]
 

@@ -15,6 +15,10 @@ SECRET_PATTERNS = [
 TEXT_SUFFIXES = (
     ".py",
     ".md",
+    ".feature",
+    ".rst",
+    ".adoc",
+    ".hcl",
     ".txt",
     ".toml",
     ".cfg",
@@ -52,7 +56,7 @@ TEXT_SUFFIXES = (
     ".bicep",
     ".tpl",
 )
-TEXT_NAMES = ("Dockerfile", "CODEOWNERS", "Jenkinsfile", "Makefile", "Procfile")
+TEXT_NAMES = ("Dockerfile", "CODEOWNERS", "Jenkinsfile", "Makefile", "Procfile", "Vagrantfile")
 
 
 def is_text(path: str) -> bool:

@@ -11,8 +11,8 @@ from hapm_archnfr.elk import Runtime, ServiceRuntime
 from hapm_archnfr.model import OWNER_TBD, write_text
 from hapm_archnfr.ranking import ears, load_catalog_file
 
-from hapm_epic.context import cell, clean, write_questions
-from hapm_epic.model import TIERS, ChildTask, Contract, EpicSettings, EpicState, ImpactTarget, Tier, write_json
+from hapm_epic.context import cell, write_questions
+from hapm_epic.model import TIERS, ChildTask, Contract, EpicSettings, EpicState, ImpactTarget, Tier, clean, write_json
 from hapm_epic.vocab import Vocabulary
 
 MODAL = re.compile(r"\b(?:must|should|shall|needs? to|has to|have to)\b", re.I)
@@ -357,6 +357,9 @@ def plan_markdown(state: EpicState) -> str:
             lines += [f"- May change only: {', '.join(t.allowed_paths)}", "- Places:"]
             lines += [f"  - {x.where} {cell(x.symbol or x.config_key or '')} (confidence {x.confidence:.2f}): {cell(x.reason)}" for x in t.targets]  # fmt: skip
             lines.append("")
+    if state.depends_on_impact:
+        shown = ", ".join(f"{x['repo']} ({x['via']})" for x in state.depends_on_impact[:15])
+        lines += ["## Not planned, but they depend on the changed repositories", "", cell(shown), ""]
     if not state.plan:
         lines += ["No task: see open_questions.md.", ""]
     if state.revisions:

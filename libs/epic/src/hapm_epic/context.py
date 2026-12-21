@@ -19,10 +19,23 @@ from hapm_archnfr.review import Chat
 from hapm_archnfr.rules import Context, load_rules, run_rules
 from hapm_archnfr.runlog import RunLog
 from hapm_codeintel.secrets import redact_secrets
+from hapm_config import load_project
 from pydantic import ValidationError
 
+from hapm_epic import card as cards
+from hapm_epic import fleet, harness
 from hapm_epic.locate import Candidate, ContextRanking, Locator, load_context_ranking
-from hapm_epic.model import Contract, ContractKind, Embed, EpicSettings, EpicState, ImpactTarget, RepoInfo, write_json
+from hapm_epic.model import (
+    Contract,
+    ContractKind,
+    Embed,
+    EpicSettings,
+    EpicState,
+    ImpactTarget,
+    RepoInfo,
+    clean,
+    write_json,
+)
 from hapm_epic.vocab import Vocabulary
 
 REVIEW_SYSTEM = (
@@ -50,17 +63,33 @@ class PlaceVerdict(Strict):
     evidence: list[str]
 
 
-def clean(text: str) -> str:
-    """Secrets out, one line: everything that reaches a report, a ticket or a model goes through here."""
-    return " ".join(redact_secrets(text)[0].split())
-
-
 def cell(text: Any) -> str:
     return clean(str(text)).replace("|", "\\|")
 
 
-def read_world(settings: EpicSettings, log: RunLog) -> World:
-    return build_world(settings.archnfr(), log, save=False)
+def read_world(settings: EpicSettings, log: RunLog, only: list[str] | None = None) -> World:
+    return build_world(settings.archnfr(), log, only, save=False)
+
+
+def read_for(
+    state: EpicState, vocab: Vocabulary, settings: EpicSettings, log: RunLog, embed: Embed | None = None
+) -> tuple[World, list[fleet.Link] | None]:
+    """The repositories of this epic, read in full, and the links between all repositories when a scan was used.
+
+    With a short list every repository is read. With a long one the cards of `epic scan` choose the best matches, and
+    whatever was left out becomes an open question.
+    """
+    found, everything = fleet.choose(state.epic_text, vocab, settings, embed)
+    if found is None or everything is None:
+        return read_world(settings, log), None
+    log.write("output", "shortlist", repositories=len(everything.cards), chosen=found.names, left_out=len(found.left_out), seconds=found.seconds)  # fmt: skip
+    state.shortlist = found.repos
+    for note in found.notes:
+        state.ask(note)
+    if not found.names:
+        state.ask(f"None of the {len(everything.cards)} scanned repositories matches this epic. Is a concept missing?")
+    # Reading one repository keeps the later steps the same when nothing matched; it produces no plan by itself.
+    return read_world(settings, log, found.names or sorted(everything.cards)[:1]), everything.links
 
 
 def match_vocabulary(state: EpicState, vocab: Vocabulary, settings: EpicSettings, embed: Embed | None) -> None:
@@ -180,6 +209,38 @@ def contracts_of(world: World, locator: Locator, targets: list[ImpactTarget]) ->
     return sorted(out.values(), key=lambda c: (c.kind, c.id))
 
 
+def add_unread_users(state: EpicState, links: list[fleet.Link]) -> None:
+    """Consumers that this epic did not read, known from the scan. Their use of a contract has to stay valid too."""
+    by_id = {c.id: c for c in state.contracts}
+    changed = {(t.repo, t.symbol) for t in state.impact if t.symbol}
+    for k in links:
+        if k.repo in state.repos:
+            continue
+        ids = {"http": f"{k.on}:{k.via}", "topic": f"topic:{k.via}", "package": f"lib:{k.via}"}
+        c = by_id.get(ids.get(k.kind, ""))
+        symbols = sorted(s for r, s in changed if r == k.on and s)
+        if c is None and k.kind == "package" and symbols:
+            # Which functions an unread repository calls is unknown, so every changed one counts as shared.
+            c = Contract(id=ids["package"], kind="shared-lib", provider_repo=k.on, consumer_repos=[], provider_symbols=symbols)  # fmt: skip
+            by_id[c.id] = c
+        if c is not None and c.provider_repo == k.on and k.repo not in c.consumer_repos:
+            c.consumer_repos = sorted([*c.consumer_repos, k.repo])
+            c.evidence = [*c.evidence, clean(f"[{k.source}]")][:5]
+    state.contracts = sorted(by_id.values(), key=lambda c: (c.kind, c.id))
+
+
+def describe_repos(state: EpicState, world: World, settings: EpicSettings) -> None:
+    """Short context and harness check of every repository with a place to change, from the code just read."""
+    project = load_project()
+    for repo in sorted({t.repo for t in state.impact}):
+        card = cards.build_card(world.codes[repo], world.facts[repo], world.sources[repo])
+        info = state.repos[repo]
+        info.context = cards.digest(card)
+        info.harness_gaps = harness.gaps(harness.readiness(card, project.repos.get(repo), project.sandbox))
+        if info.harness_gaps and settings.fleet.require_harness:
+            state.ask(f"DevAgent cannot check its work in {repo} ({'; '.join(info.harness_gaps)}), so its tasks stay blocked. Who fixes this?")  # fmt: skip
+
+
 def review(
     state: EpicState, world: World, targets: list[ImpactTarget], settings: EpicSettings, chat: Chat
 ) -> list[ImpactTarget]:
@@ -274,8 +335,9 @@ def build(
     settings: EpicSettings,
     embed: Embed | None = None,
     chat: Chat | None = None,
+    links: list[fleet.Link] | None = None,
 ) -> EpicState:
-    """Fill concepts, impact and contracts of the state. Reads only."""
+    """Fill concepts, impact and contracts of the state. Reads only. `links` join all repositories, also unread ones."""
     ranking = load_context_ranking()
     match_vocabulary(state, vocab, settings, embed)
     findings = quality_findings(world, vocab, state.concepts)
@@ -289,6 +351,11 @@ def build(
     state.impact = review(state, world, sure, settings, chat) if chat else sure
     state.contracts = contracts_of(world, locator, state.impact)
     state.repos = _repo_info(world)
+    describe_repos(state, world, settings)
+    if links is not None:
+        add_unread_users(state, links)
+    changed = {t.repo for t in state.impact}
+    state.depends_on_impact = fleet.impact(fleet.links_of(world.graph) if links is None else links, changed)
     state.runtime = world.runtime.as_dict()
     state.graph_version = hashlib.sha256(json.dumps(world.shas, sort_keys=True).encode()).hexdigest()[:12]
     for repo, why in world.failures.items():
@@ -323,6 +390,8 @@ def write_outputs(state: EpicState, settings: EpicSettings) -> None:
             "graph_version": state.graph_version,
             "targets": [t.model_dump() for t in state.impact],
             "contracts": [c.model_dump() for c in state.contracts],
+            "repositories_read": state.shortlist,
+            "depends_on_impact": state.depends_on_impact,
             "not_planned": [t.model_dump() for t in state.low_confidence],
         },
     )
@@ -346,7 +415,7 @@ def impact_markdown(state: EpicState) -> str:
             f"| {cell('; '.join(t.evidence))} | {t.confidence:.2f} | {t.score} | {cell(', '.join(mine)) or 'none'} |"
         )
     contracts = [
-        f"| {cell(c.id)} | {c.kind} | {c.provider_repo} | {', '.join(c.consumer_repos) or 'none in scope'} "
+        f"| {cell(c.id)} | {c.kind} | {c.provider_repo} | {', '.join(c.consumer_repos) or 'none found'} "
         f"| {cell(', '.join(c.evidence))} |"
         for c in state.contracts
     ]
@@ -359,4 +428,22 @@ def impact_markdown(state: EpicState) -> str:
         "## Contracts touched\n\n| Contract | Kind | Provider | Consumers | Evidence |\n|---|---|---|---|---|\n"
         + ("\n".join(contracts) or "| none | | | | |")
         + "\n"
+        + dependants_markdown(state)
+        + _shortlist_markdown(state)
     )
+
+
+def dependants_markdown(state: EpicState) -> str:
+    """Repositories that nobody plans to change but that depend on the changed ones."""
+    rows = [f"| {x['repo']} | {x['depth']} | {cell(x['via'])} | {cell(x['source'])} | {x['confidence']} |" for x in state.depends_on_impact]  # fmt: skip
+    if not rows:
+        return ""
+    head = "| Repository | Steps away | Because of | Evidence | Confidence |\n|---|---|---|---|---|\n"
+    return "\n## Also depend on the changed repositories (check, not planned)\n\n" + head + "\n".join(rows) + "\n"
+
+
+def _shortlist_markdown(state: EpicState) -> str:
+    if not state.shortlist:
+        return ""
+    rows = "\n".join(f"| {r['repo']} | {r['score']} | {cell(r['why'])} |" for r in state.shortlist)
+    return f"\n## Repositories read in full\n\n| Repository | Match | Why |\n|---|---|---|\n{rows}\n"

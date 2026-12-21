@@ -5,6 +5,8 @@ Works on one repository or many, so DevAgent can repeat the search in its own re
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any
 
 import yaml
 from hapm_archnfr.code import RepoCode
@@ -77,8 +79,9 @@ class LibraryUse:
     function: str
 
 
-def _stems(text: str) -> list[str]:
-    return [stem(w) for w in tokens(text)]
+@lru_cache(maxsize=400_000)  # the fleet search asks for the same names once per label
+def _stems(text: str) -> tuple[str, ...]:
+    return tuple(stem(w) for w in tokens(text))
 
 
 def _route(text: str) -> tuple[str, str]:
@@ -89,11 +92,16 @@ def _route(text: str) -> tuple[str, str]:
 
 class Locator:
     def __init__(
-        self, codes: dict[str, RepoCode], facts: dict[str, list[Fact]], graph: SystemGraph, ranking: ContextRanking
+        self,
+        codes: dict[str, RepoCode] | dict[str, Any],  # the fleet search passes names only, without source text
+        facts: dict[str, list[Fact]],
+        graph: SystemGraph,
+        ranking: ContextRanking,
+        library_uses: list[LibraryUse] | None = None,
     ) -> None:
         self.codes, self.facts, self.graph, self.ranking = codes, facts, graph, ranking
         self.found: dict[tuple[str, str, str], Candidate] = {}
-        self.library_uses = self._library_uses()
+        self.library_uses = self._library_uses() if library_uses is None else library_uses
 
     def _get(self, repo: str, file: str, line: int, symbol: str | None, config_key: str | None = None) -> Candidate:
         fns = self.codes[repo].by_symbol.get(symbol or "", [])

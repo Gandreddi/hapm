@@ -9,8 +9,7 @@ from typing import Any
 from hapm_archnfr.model import ROOT
 from jsonschema import Draft202012Validator
 
-from hapm_epic.context import clean
-from hapm_epic.model import ChildTask, EpicSettings, EpicState, write_json
+from hapm_epic.model import ChildTask, EpicSettings, EpicState, clean, write_json
 
 SCHEMA = ROOT / "schemas" / "context_pack.schema.json"
 
@@ -71,9 +70,12 @@ def build_pack(state: EpicState, task: ChildTask, settings: EpicSettings) -> dic
         "depends_on": task.depends_on,
         "runtime_evidence": runtime,
         "open_questions": [q[:300] for q in state.open_questions if task.task_id in q or any(p in q for p in places)],
+        "repo_context": state.repos[task.repo].context,
         "vocab_version": state.vocab_version,
         "graph_version": state.graph_version,
     }
+    if size(pack) > settings.max_pack_kb * 1024:  # nice to have; places and requirements are not
+        del pack["repo_context"]
     for shorten in (200, 100, 60):  # shorter explanations before giving up; never fewer targets
         if size(pack) <= settings.max_pack_kb * 1024:
             break
@@ -100,6 +102,13 @@ def publish(state: EpicState, settings: EpicSettings) -> list[str]:
         if task.risk_tier == "high" and state.approved("architecture", task.task_id) is None:
             state.pr_status[task.task_id] = "blocked"
             state.ask(f"{task.task_id} is high risk and no architect approved it. It stays blocked.")
+            continue
+        gaps = state.repos[task.repo].harness_gaps
+        if gaps and settings.fleet.require_harness:
+            state.pr_status[task.task_id] = "blocked"
+            state.ask(
+                f"{task.task_id} stays blocked: DevAgent cannot check its work in {task.repo} ({'; '.join(gaps)})."
+            )
             continue
         try:
             state.context_packs[task.task_id] = build_pack(state, task, settings)

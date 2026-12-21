@@ -7,14 +7,13 @@ import hashlib
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 import yaml
-from hapm_archnfr.code import RepoCode
 from hapm_archnfr.model import ROOT, Strict, write_text
 from pydantic import Field
 
@@ -32,6 +31,13 @@ STOP = set(
     "new need needs make makes made want wants like able keep keeps sure service services system customer customers "
     "whole add change improve fix allow show way same them really second seconds minute minutes hour hours".split()
 )
+
+
+class Named(Protocol):
+    """Parsed code, or only its function names from `epic scan`."""
+
+    @property
+    def functions(self) -> Sequence[Any]: ...
 
 
 class AltLabels(Strict):
@@ -82,7 +88,7 @@ def stem(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("e") else word
 
 
-def find_run(needle: list[str], haystack: list[str]) -> int:
+def find_run(needle: Sequence[str], haystack: Sequence[str]) -> int:
     """Index of `needle` as consecutive items of `haystack`, or -1."""
     n = len(needle)
     return next((i for i in range(len(haystack) - n + 1) if haystack[i : i + n] == needle), -1) if n else -1
@@ -230,7 +236,7 @@ def approve(path: Path, concept_id: str, by: str) -> None:
 
 
 def propose(
-    vocab: Vocabulary, codes: dict[str, RepoCode], texts: Iterable[str], limit: int = 40
+    vocab: Vocabulary, codes: Mapping[str, Named], texts: Iterable[str], limit: int = 40
 ) -> list[dict[str, Any]]:
     """Frequent phrases in code names and exported ticket text that no concept covers yet. Always drafts."""
     known = {

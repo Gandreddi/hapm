@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -27,7 +28,10 @@ class Ontology:
 
     @classmethod
     def load(cls, path: Path | None = None) -> "Ontology":
-        data = yaml.safe_load((path or DEFAULT_PATH).read_text(encoding="utf-8"))
+        return cls.build(yaml.safe_load((path or DEFAULT_PATH).read_text(encoding="utf-8")))
+
+    @classmethod
+    def build(cls, data: dict[str, Any]) -> "Ontology":
         tiers = {name: int(spec["tier"]) for name, spec in data["node_types"].items()}
         relations = {
             name: Relation(name, frozenset(spec["sources"]), frozenset(spec["targets"]))

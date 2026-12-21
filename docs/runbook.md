@@ -149,6 +149,26 @@ set `enabled_tiers: [low, medium, high]`, put `USE_CONTEXT_PACK=true` in `.env`,
 5. Pass the eval suite `epic` once (Evals page, or `make epic-demo`). Until then the agent only suggests.
 6. Keep `enabled_tiers: [low]` for the first epics.
 
+### Scan all repositories (more than 15, or to read their cards)
+An epic reads at most `fleet.max_repos` repositories in full. With a longer list, scan first; nothing is sent to a model:
+
+    uv run epic scan                    # every repository in config/epic_repos.txt; the next run reads only changed ones
+    uv run epic card order-service      # short context of one repository
+    uv run epic impact order-service    # who depends on it, directly and through others
+    uv run epic shortlist "Placing an order must reserve stock"   # what an epic would read, and why
+    uv run epic graph --out workspace/kg/graph.html               # the graph in a browser
+    uv run epic harness                 # the agents have only the tools and limits that are declared
+
+1. Run `epic scan` every night, for example with Windows Task Scheduler or cron. A stopped scan continues where it was.
+   A repository that cannot be read is reported, keeps its last card, and does not stop the others.
+2. Put the host names of your services into `config/service_catalog.yaml`. Without them, HTTP calls to a name that differs
+   from the repository name stay "external" and the impact is too small.
+3. `kg/fleet.json` lists under `not_ready` where DevAgent cannot work yet, and why.
+4. Graphify and SCIP: build them with `sentinel build` (see [sentinel.md](sentinel.md)), then set `fleet.sentinel: store`. Without
+   access to its database, run `uv run sentinel export --format json --out workspace/sentinel.json` and set that path.
+
+`uv run python -m scripts.fleet_perf` measures speed and memory on made-up repositories.
+
 ### One epic
 1. Start the agent `epic` with input `epic` (for example `PAY-12`) and `text`. Without `text` the title and description of the Jira epic are used.
 2. Approve in the portal: requirements, plan, and high-risk tasks when there are any. Edit the ids to remove an item. A comment

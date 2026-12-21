@@ -85,6 +85,17 @@ def _clone(ref: RepoRef, clones: Path) -> Path:
     return target
 
 
+def head(ref: RepoRef) -> str | None:
+    """The current commit without reading any file; None for a plain folder, which has none."""
+    if _is_url(ref.location):
+        cmd = ["git", "ls-remote", "--", ref.location, "HEAD"]  # noqa: S607
+        return subprocess.run(cmd, check=True, capture_output=True, timeout=60).stdout.decode().split("\t")[0] or None  # noqa: S603
+    folder = Path(ref.location) if Path(ref.location).is_absolute() else ROOT / ref.location
+    if (folder / ".git").exists() or (folder / "HEAD").is_file():
+        return _git(folder, "rev-parse", "HEAD").decode().strip()
+    return None
+
+
 def _archive(folder: Path, sha: str) -> dict[str, str]:
     files: dict[str, str] = {}
     with tarfile.open(fileobj=io.BytesIO(_git(folder, "archive", "--format=tar", sha))) as tar:

@@ -8,6 +8,7 @@ dependencies = [
   "hapm-config",
   "hapm-mcp-client",
   "hapm-memory",
+  "hapm-sentinel",
   "httpx>=0.28",
   "jsonschema>=4.23",
   "pydantic>=2.10",
@@ -24,6 +25,7 @@ hapm-codeintel = { workspace = true }
 hapm-config = { workspace = true }
 hapm-mcp-client = { workspace = true }
 hapm-memory = { workspace = true }
+hapm-sentinel = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 import yaml
 from hapm_archnfr.model import ROOT, ElkConfig, Settings, Strict, write_text
+from hapm_codeintel.secrets import redact_secrets
 from hapm_config.loader import config_dir
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,11 @@ TIERS: tuple[Tier, ...] = ("low", "medium", "high")
 ContractKind = Literal["http", "grpc", "topic", "db", "shared-lib"]
 EPIC_ID = re.compile(r"^[A-Z][A-Z0-9]{0,19}-\d{1,9}$")
 Embed = Callable[[list[str]], list[list[float]]]
+
+
+def clean(text: str) -> str:
+    """Secrets out, one line: everything that reaches a report, a ticket or a model goes through here."""
+    return " ".join(redact_secrets(text)[0].split())
 
 
 def now() -> str:
@@ -84,6 +90,8 @@ class RepoInfo(BaseModel):
     owner: str
     test_paths: list[str] = Field(default_factory=list)
     is_library: bool = False
+    context: dict[str, list[str]] = Field(default_factory=dict)  # short card: section -> lines, for the context pack
+    harness_gaps: list[str] = Field(default_factory=list)  # why DevAgent cannot check its own work here
 
 
 class EpicState(BaseModel):
@@ -104,6 +112,8 @@ class EpicState(BaseModel):
     revisions: list[dict[str, str]] = Field(default_factory=list)  # {by, at, comment}
     repos: dict[str, RepoInfo] = Field(default_factory=dict)
     runtime: dict[str, Any] = Field(default_factory=dict)
+    shortlist: list[dict[str, Any]] = Field(default_factory=list)  # {repo, score, why}; empty when all were read
+    depends_on_impact: list[dict[str, Any]] = Field(default_factory=list)  # {repo, depth, via}: check, not planned
     vocab_version: str = ""
     graph_version: str = ""
     umbrella_issue: str | None = None
@@ -136,6 +146,17 @@ class Reviewers(Strict):
     high: list[str] = Field(default_factory=lambda: ["code_owner"])
 
 
+class FleetSettings(Strict):
+    """The repository cards and the graph that joins them (`epic scan`)."""
+
+    max_repos: int = Field(default=15, ge=1)  # an epic reads at most this many repositories in full
+    workers: int = Field(default=2, ge=1, le=16)
+    max_age_hours: int = Field(default=24, ge=1)
+    max_card_kb: int = Field(default=8, ge=2, le=32)
+    sentinel: str = "off"  # off | store (its database) | path of a `sentinel export --format json` file
+    require_harness: bool = True  # no context pack for a repository where DevAgent cannot check its work
+
+
 class EpicSettings(Strict):
     """config/epic.yaml (falls back to config/epic.example.yaml)."""
 
@@ -159,6 +180,7 @@ class EpicSettings(Strict):
     jira_project: str = ""
     critical_journeys: list[str] = Field(default_factory=list)
     elk: ElkConfig = Field(default_factory=ElkConfig)
+    fleet: FleetSettings = Field(default_factory=FleetSettings)
 
     @property
     def out(self) -> Path:

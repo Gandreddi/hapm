@@ -1,0 +1,46 @@
+# The harness around the two agents that work on epics: what each may touch, where its state lives and what checks its
+# work. This file does not grant anything. `uv run epic harness` compares it with the settings that do
+# (agents/*.yaml, config/sandbox.yaml) and fails when they differ.
+
+agents:
+  epic:                              # ContextAgent, planner, approvals
+    file_system: read_only           # reads `git archive` of one commit; writes only to the workspace
+    terminal: none
+    virtual_machine: none
+    browser: none
+    external_tools: [jira_get_epic, jira_create_issue]
+  developer:                         # DevAgent
+    file_system: allowed_paths       # only the paths of its context pack
+    terminal: sandbox                # one command per repository: `test_command` in config/repos/<name>.yaml
+    virtual_machine: none            # a throwaway container without network, never a virtual machine
+    browser: none                    # browser tests run in the repository's own CI, after the draft pull request
+    external_tools:
+      - jira_get_epic
+      - jira_list_epic_issues
+      - jira_search_issues
+      - jira_get_issue
+      - jira_create_issue
+      - jira_add_comment
+      - github_head
+      - github_list_tree
+      - github_read_file
+      - github_list_commits
+      - github_list_issues_and_prs
+      - github_push_branch
+      - github_open_pull_request
+      - sentinel_context_pack
+      - sentinel_impact
+      - sentinel_explain
+
+# No agent may ever get a tool with one of these words in its name.
+forbidden_tools: [merge, deploy, force_push, delete, shell, terminal, browser, vm]
+
+# Where a stopped run continues from. Checked: each place is inside the git-ignored workspace.
+execution_state:
+  scan: kg/scan_state.json
+  epic: epics/<EPIC>/state.json
+  fan_out: epics/<EPIC>/fanout.json
+
+feedback:
+  max_attempts: 3                    # must equal retry_limit in config/sandbox.yaml
+  checks: [path_guard, secrets, denied_paths, contracts, sandbox_tests, person_approves_diff]

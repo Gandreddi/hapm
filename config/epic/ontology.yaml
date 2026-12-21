@@ -1,0 +1,20 @@
+# What the fleet graph of the epic agent may contain. It adds to config/ontology.yaml (Sentinel), so both graphs use
+# the same names and ids; Sentinel's own graph and its stored version do not change.
+# A node or edge that is not allowed here is rejected and counted, never stored.
+version: "1"
+
+node_types:
+  Document: { tier: 1 }        # requirements, specifications, architecture pages, policies: hints, not proof
+  AuthScheme: { tier: 1 }      # how callers prove who they are
+  Constraint: { tier: 1 }      # a security rule found in code or in a policy file
+  ScalingRule: { tier: 1 }     # replicas, autoscaling, limits, pools, timeouts
+  TestSuite: { tier: 1 }       # what can prove a change works
+  ExternalSystem: { tier: 1 }  # a host outside the scanned repositories
+
+relations:
+  DOCUMENTED_BY: { sources: [Repository], targets: [Document] }
+  SECURED_BY: { sources: [Service], targets: [AuthScheme] }
+  CONSTRAINED_BY: { sources: [Service], targets: [Constraint] }
+  SCALED_BY: { sources: [Service], targets: [ScalingRule] }
+  VERIFIED_BY: { sources: [Repository], targets: [TestSuite] }
+  CALLS_SYSTEM: { sources: [Service], targets: [ExternalSystem] }
